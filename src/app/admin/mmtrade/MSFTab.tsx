@@ -206,6 +206,9 @@ export function MSFTab() {
   const [loading, setLoading] = useState(true);
   const [toggleBusy, setToggleBusy] = useState(false);
   const [optimisticOn, setOptimisticOn] = useState<boolean | null>(null);
+  // COMPLETION (Steven 13/08) : meme mecanique optimiste que le TP.
+  const [compBusy, setCompBusy] = useState(false);
+  const [optimisticComp, setOptimisticComp] = useState<boolean | null>(null);
   const [freshKeys, setFreshKeys] = useState<Set<string>>(new Set());
 
   const seenRef = useRef<Set<string>>(new Set());
@@ -234,6 +237,9 @@ export function MSFTab() {
 
   const mo = data?.preopen?.maker_open;
   const tpOn = optimisticOn ?? mo?.msf_tp_enabled ?? true;
+  // Defaut true = comportement historique si le bot ne renvoie pas encore
+  // le champ (version anterieure au deploiement de l'interrupteur).
+  const compOn = optimisticComp ?? mo?.msf_completion_enabled ?? true;
   const recent: MsfEntry[] = mo?.recent ?? [];
 
   // DETECTION DES NOUVELLES LIGNES (Steven 08/08) : meme pattern que l'alerte
@@ -277,6 +283,43 @@ export function MSFTab() {
       setOptimisticOn(null); // echec -- on revient a la valeur serveur au prochain refresh
     } finally {
       setToggleBusy(false);
+    }
+  }
+
+  // COMPLETION (Steven 13/08). L'ETEINDRE expose le compte a la branche
+  // mesuree comme perdante -- sur 82 fenetres reelles, les fenetres
+  // completees font 83% de gagnantes et +0.251$ piece, les jambes seules
+  // 13% et -1.064$ piece. On confirme donc a l'extinction seulement,
+  // jamais a l'allumage.
+  async function toggleCompletion(next: boolean) {
+    if (
+      !next &&
+      !window.confirm(
+        "ETEINDRE LA COMPLETION ?\n\n" +
+          "Les jambes seules ne seront plus verrouillees : elles iront au TP, " +
+          "a l'abandon ou au cutoff. C'est le seul moyen de voir le TP se " +
+          "declencher -- tant que la completion est ON il est structurellement " +
+          "inatteignable (elle part quand notre jambe vaut ~0.31, le TP exige 0.525).\n\n" +
+          "MESURE SUR 82 FENETRES REELLES :\n" +
+          "  completees    : 83% gagnantes, +0.251$/fenetre\n" +
+          "  jambes seules : 13% gagnantes, -1.064$/fenetre\n\n" +
+          "A laisser OFF le temps d'une mesure, pas a oublier."
+      )
+    )
+      return;
+    setOptimisticComp(next);
+    setCompBusy(true);
+    try {
+      await fetch("/admin/mmtrade/msf-completion-toggle", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ on: next }),
+      });
+      load();
+    } catch {
+      setOptimisticComp(null);
+    } finally {
+      setCompBusy(false);
     }
   }
 
@@ -459,6 +502,33 @@ export function MSFTab() {
                   {tpOn ? "ON" : "OFF"}
                 </span>
                 <Toggle on={tpOn} busy={toggleBusy} onChange={toggleTp} />
+              </div>
+            </div>
+          </Card>
+
+          {/* Interrupteur COMPLETION (Steven 13/08) : l'eteindre est le seul
+              moyen de laisser le TP se declencher. */}
+          <Card className={compOn ? "border-emerald-500/20" : "border-amber-500/25 bg-amber-500/[0.04]"}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-medium text-zinc-200">
+                  Completion de la seconde jambe
+                </div>
+                <div className="mt-0.5 max-w-lg text-[11px] leading-relaxed text-zinc-500">
+                  {compOn
+                    ? `Active : des qu'une jambe est seule, le bot achete l'autre cote pour verrouiller la paire (combine max ${(
+                        mo.completion_max ?? 1.05
+                      ).toFixed(2)}). Tant que c'est ON, le TP ne peut PAS se declencher : la completion part quand notre jambe vaut ~0.31, le TP exige ${(
+                        (mo.prix ?? 0.35) * (mo.tp_mult ?? 1.8)
+                      ).toFixed(3)}. Elle gagne la course a chaque fois.`
+                    : "Desactive : la jambe seule est conservee et geree par le TP, l'abandon ou le cutoff -- le TP peut enfin se declencher. Attention : sur 82 fenetres reelles, les fenetres completees font 83% de gagnantes (+0.251$ piece) contre 13% pour les jambes seules (-1.064$ piece). A laisser OFF le temps d'une mesure, pas a oublier."}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className={`text-[11px] font-medium ${compOn ? "text-emerald-400" : "text-amber-400"}`}>
+                  {compOn ? "ON" : "OFF"}
+                </span>
+                <Toggle on={compOn} busy={compBusy} onChange={toggleCompletion} />
               </div>
             </div>
           </Card>
