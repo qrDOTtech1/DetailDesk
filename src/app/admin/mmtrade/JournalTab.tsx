@@ -16,15 +16,19 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 // distincts) -- aucune heuristique inventee sur le texte libre, qui casserait
 // au premier changement de formulation.
 type Topic =
-  | "msf" | "achat" | "vente" | "verrou" | "pnl"
+  | "msf" | "oracle" | "achat" | "vente" | "verrou" | "pnl"
   | "risque" | "blocage" | "marche" | "systeme" | "autre";
 
 // Ordre = priorite de classement : le premier tag trouve gagne. MSF passe
 // AVANT achat/vente parce qu'une ligne MAKER-OUVERT-TP est d'abord du MSF.
+// ORACLE (Steven 02/09) passe juste apres MSF, AVANT achat/vente/marche :
+// une ligne TWAP-ORACLE contient souvent aussi PRIX/ACHAT/VENTE-adjacents
+// (ex: "[PRIX][TWAP-ORACLE]") et doit rester categorisee Oracle en premier.
 const TAGS: [Topic, string[]][] = [
   ["msf", ["MAKER-OUVERT", "MAKER-OUVERT-TP", "MAKER-OUVERT-CALME", "MAKER-OUVERT-ADAPTE",
            "MAKER-OUVERT-TP-PASSIF", "MAKER-OUVERT-TP-PASSIF-REPLI", "MAKER-OUVERT-TP-RATTRAPE",
            "MAKER-OUVERT-TP-RESIDU", "MAKER-OUVERT-RESIDU", "MAKER-OUVERT-CALM-SL", "PRE-OUVERTURE"]],
+  ["oracle", ["TWAP-ORACLE", "TWAP-ORACLE-DIAG"]],
   ["verrou", ["PAIRE-VERROUILLEE", "PAIRE-NON-VERROUILLEE", "ARB-ATOMIC", "PAIRE-CAP", "PAIRE-IMPOSSIBLE"]],
   ["vente", ["VENTE", "UNWIND", "UNWIND-PARTIEL", "ARB-PARALLEL-UNWIND", "ARB-BYPASS-UNWIND",
              "EXIT", "SPREAD-EXIT", "ZERO-LAG-CUT", "ZERO-JAMBE-NUE", "MIN-VENDABLE",
@@ -79,6 +83,7 @@ function classify(line: string): { topic: Topic; erreur: boolean; warn: boolean 
 
 const TOPIC_META: Record<Topic, { label: string; text: string; bar: string; dot: string }> = {
   msf:     { label: "MSF",        text: "text-zinc-100", bar: "border-l-zinc-200",   dot: "bg-zinc-200" },
+  oracle:  { label: "Oracle",     text: "text-fuchsia-400", bar: "border-l-fuchsia-500", dot: "bg-fuchsia-500" },
   achat:   { label: "Achat",      text: "text-emerald-400", bar: "border-l-emerald-500", dot: "bg-emerald-500" },
   vente:   { label: "Revente",    text: "text-sky-400",  bar: "border-l-sky-500",    dot: "bg-sky-500" },
   verrou:  { label: "Verrou",     text: "text-amber-300", bar: "border-l-amber-400",  dot: "bg-amber-400" },
@@ -89,7 +94,7 @@ const TOPIC_META: Record<Topic, { label: string; text: string; bar: string; dot:
   systeme: { label: "Systeme",    text: "text-indigo-400/90", bar: "border-l-indigo-500", dot: "bg-indigo-500" },
   autre:   { label: "Autre",      text: "text-zinc-500", bar: "border-l-transparent", dot: "bg-zinc-700" },
 };
-const TOPIC_ORDER: Topic[] = ["msf", "achat", "vente", "verrou", "pnl", "risque", "blocage", "marche", "systeme", "autre"];
+const TOPIC_ORDER: Topic[] = ["msf", "oracle", "achat", "vente", "verrou", "pnl", "risque", "blocage", "marche", "systeme", "autre"];
 
 const SYMBOLES = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB"];
 
