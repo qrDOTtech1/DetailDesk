@@ -45,12 +45,18 @@ function NumField({ name, label, defaultValue, step = "0.01", hint }: { name: st
   );
 }
 
-// Presets de rigueur du consensus -- appliques immediatement au clic (comme
-// le produit de reference), pas besoin de passer par le formulaire principal.
+// Consensus Strictness (Steven 03/09, "CE NE SONT PAS DES PRESET ! quand mon
+// pote clique sur balanced ca ne modifie pas ses reglages") -- confirme par
+// capture d'ecran : sur le produit de reference, cliquer Balanced/Selective/
+// Aggressive NE TOUCHE PAS min_assets_agreeing/laggard_gap/buy price range
+// (restes a leurs valeurs custom apres le clic). C'est un reglage INDEPENDANT
+// -- vu le texte "Selective acts only when the read is STRONG AND CONFIRMED",
+// il ne pilote que confirmation_secs (le signal doit tenir dans le temps),
+// rien d'autre.
 const CONSENSUS_PRESETS: Record<string, { label: string; hint: string; patch: Record<string, unknown> }> = {
-  selective: { label: "Selective", hint: "firm agreement", patch: { min_assets_agreeing: 5, laggard_gap: 0.15, buy_min_price: 0.5, buy_max_price: 0.58 } },
-  balanced: { label: "Balanced", hint: "moderate", patch: { min_assets_agreeing: 5, laggard_gap: 0.1, buy_min_price: 0.48, buy_max_price: 0.6 } },
-  aggressive: { label: "Aggressive", hint: "most laggards", patch: { min_assets_agreeing: 4, laggard_gap: 0.08, buy_min_price: 0.47, buy_max_price: 0.62 } },
+  selective: { label: "Selective", hint: "firm agreement", patch: { confirmation_secs: 45 } },
+  balanced: { label: "Balanced", hint: "moderate", patch: { confirmation_secs: 30 } },
+  aggressive: { label: "Aggressive", hint: "most laggards", patch: { confirmation_secs: 0 } },
 };
 
 const DCA_PRESETS: Record<string, { label: string; hint: string; patch: Record<string, unknown> }> = {
