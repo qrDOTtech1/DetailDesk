@@ -28,11 +28,13 @@ const TAGS: [Topic, string[]][] = [
   ["msf", ["MAKER-OUVERT", "MAKER-OUVERT-TP", "MAKER-OUVERT-CALME", "MAKER-OUVERT-ADAPTE",
            "MAKER-OUVERT-TP-PASSIF", "MAKER-OUVERT-TP-PASSIF-REPLI", "MAKER-OUVERT-TP-RATTRAPE",
            "MAKER-OUVERT-TP-RESIDU", "MAKER-OUVERT-RESIDU", "MAKER-OUVERT-CALM-SL", "PRE-OUVERTURE"]],
-  ["oracle", ["TWAP-ORACLE", "TWAP-ORACLE-DIAG"]],
+  ["oracle", ["TWAP-ORACLE", "TWAP-ORACLE-DIAG", "TWAP-ORACLE-EARLY", "TWAP-ORACLE-EARLY-DIAG",
+              "TWAP-ORACLE-TRAIL", "TWAP-ORACLE-CHEAP-TP1", "TWAP-ORACLE-CHEAP-TP2", "TWAP-ORACLE-CHEAP-TP3",
+              "TWAP-ORACLE-RESIZE"]],
   // STEVEN ENGINE (Steven 03/09, "rassure moi il le faut !") : meme raison
   // que oracle -- passe AVANT achat/vente pour qu'une ligne STEVEN-DCA (qui
   // est aussi un achat au sens large) reste categorisee Steven en premier.
-  ["steven", ["STEVEN-ENGINE", "STEVEN-DCA1", "STEVEN-DCA2", "STEVEN-SL"]],
+  ["steven", ["STEVEN-ENGINE", "STEVEN-ENGINE-DIAG", "STEVEN-DCA1", "STEVEN-DCA2", "STEVEN-SL"]],
   ["verrou", ["PAIRE-VERROUILLEE", "PAIRE-NON-VERROUILLEE", "ARB-ATOMIC", "PAIRE-CAP", "PAIRE-IMPOSSIBLE"]],
   ["vente", ["VENTE", "UNWIND", "UNWIND-PARTIEL", "ARB-PARALLEL-UNWIND", "ARB-BYPASS-UNWIND",
              "EXIT", "SPREAD-EXIT", "ZERO-LAG-CUT", "ZERO-JAMBE-NUE", "MIN-VENDABLE",
