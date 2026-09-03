@@ -109,6 +109,7 @@ export async function saveStevenEngineForm(formData: FormData) {
     "min_assets_agreeing", "laggard_gap", "initial_buy_usd", "max_concurrent",
     "buy_min_price", "buy_max_price", "bankroll_usd", "max_per_trade_usd",
     "dca1_add_usd", "dca2_add_usd", "dca_trigger_drop", "stoploss_price",
+    "avoid_min_price", "avoid_max_price", "streak_reversal_n",
   ];
   for (const f of numericFields) {
     const v = formData.get(f);
@@ -116,6 +117,16 @@ export async function saveStevenEngineForm(formData: FormData) {
   }
   patch.allow_up = formData.get("allow_up") === "true";
   patch.allow_down = formData.get("allow_down") === "true";
+  patch.streak_reversal_enabled = formData.get("streak_reversal_enabled") === "true";
+  const skipHoursRaw = formData.get("skip_hours");
+  if (typeof skipHoursRaw === "string") {
+    try {
+      const parsed = JSON.parse(skipHoursRaw);
+      if (Array.isArray(parsed)) patch.skip_hours = parsed;
+    } catch {
+      // ignore -- champ absent/invalide, on n'ecrase pas skip_hours cote bot
+    }
+  }
   await callBot("/api/steven-engine", { method: "POST", body: JSON.stringify(patch) });
   revalidatePath("/admin/mmtrade");
 }
