@@ -89,6 +89,37 @@ export async function setArbBudget(formData: FormData) {
   revalidatePath("/admin/mmtrade");
 }
 
+export async function setStevenEngine(patch: Record<string, unknown>) {
+  await requirePlatformAdmin();
+  await callBot("/api/steven-engine", { method: "POST", body: JSON.stringify(patch) });
+  revalidatePath("/admin/mmtrade");
+}
+
+export async function toggleStevenEngine(formData: FormData) {
+  await requirePlatformAdmin();
+  const enabled = formData.get("enabled") === "true";
+  await callBot("/api/steven-engine", { method: "POST", body: JSON.stringify({ enabled: !enabled }) });
+  revalidatePath("/admin/mmtrade");
+}
+
+export async function saveStevenEngineForm(formData: FormData) {
+  await requirePlatformAdmin();
+  const patch: Record<string, unknown> = {};
+  const numericFields = [
+    "min_assets_agreeing", "laggard_gap", "initial_buy_usd", "max_concurrent",
+    "buy_min_price", "buy_max_price", "bankroll_usd", "max_per_trade_usd",
+    "dca1_add_usd", "dca2_add_usd", "dca_trigger_drop", "stoploss_price",
+  ];
+  for (const f of numericFields) {
+    const v = formData.get(f);
+    if (v !== null && v !== "") patch[f] = Number(v);
+  }
+  patch.allow_up = formData.get("allow_up") === "true";
+  patch.allow_down = formData.get("allow_down") === "true";
+  await callBot("/api/steven-engine", { method: "POST", body: JSON.stringify(patch) });
+  revalidatePath("/admin/mmtrade");
+}
+
 export async function resetKillswitch() {
   await requirePlatformAdmin();
   await callBot("/api/killswitch/reset", { method: "POST" });
