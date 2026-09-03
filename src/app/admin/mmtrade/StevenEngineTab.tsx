@@ -191,6 +191,8 @@ export function StevenEngineTab({ snapshot }: { snapshot: any }) {
             <NumField name="buy_min_price" label="Prix d'achat min (traineur)" defaultValue={cfg.buy_min_price ?? 0.47}
               hint="Le traineur n'est achete que si son PROPRE marche de prediction est dans cette bande -- pas deja extreme, pas deja retourne." />
             <NumField name="buy_max_price" label="Prix d'achat max (traineur)" defaultValue={cfg.buy_max_price ?? 0.62} />
+            <NumField name="move_epsilon" label="Seuil de mouvement" defaultValue={cfg.move_epsilon ?? 0.0003} step="0.0001"
+              hint="Mouvement de prix minimum pour qu'un actif compte comme 'parti' dans un sens (sinon neutre). Backteste sur 24h reelles : 0.0003 (0.03%) donne le meilleur resultat -- trop bas capte du bruit, trop haut bloque presque tous les signaux." />
           </div>
         </Card>
 
@@ -247,10 +249,11 @@ export function StevenEngineTab({ snapshot }: { snapshot: any }) {
           <p className="mt-1 text-[11px] text-zinc-500">
             Prix ABSOLU (pas un %) : si le prix de la position tombe a ce niveau ou en dessous, tout est vendu
             immediatement. C&apos;est la difference principale avec l&apos;oracle TWAP, qui n&apos;a aucun stop-loss
-            par construction.
+            par construction. Mettre <strong>0</strong> desactive completement le stop-loss (hold to resolution comme
+            l&apos;oracle sur cette position -- risque de -100% assume).
           </p>
           <div className="mt-3 max-w-[200px]">
-            <NumField name="stoploss_price" label="Stop-loss ($)" defaultValue={cfg.stoploss_price ?? 0.20} />
+            <NumField name="stoploss_price" label="Stop-loss ($) -- 0 = desactive" defaultValue={cfg.stoploss_price ?? 0.20} />
           </div>
         </Card>
 

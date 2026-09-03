@@ -109,7 +109,7 @@ export async function saveStevenEngineForm(formData: FormData) {
     "min_assets_agreeing", "laggard_gap", "initial_buy_usd", "max_concurrent",
     "buy_min_price", "buy_max_price", "bankroll_usd", "max_per_trade_usd",
     "dca1_add_usd", "dca2_add_usd", "dca_trigger_drop", "stoploss_price",
-    "avoid_min_price", "avoid_max_price", "streak_reversal_n",
+    "avoid_min_price", "avoid_max_price", "streak_reversal_n", "move_epsilon",
   ];
   for (const f of numericFields) {
     const v = formData.get(f);
