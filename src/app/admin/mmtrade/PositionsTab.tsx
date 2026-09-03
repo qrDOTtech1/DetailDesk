@@ -24,6 +24,17 @@ function positionOpenedTs(p: any): number | undefined {
   return first?.ts;
 }
 
+// COULEUR SPECIALE STEVEN ENGINE (Steven 03/09, "rassure moi il le faut !")
+// -- meme esprit que le theme Oracle (fuchsia) du Journal : ce moteur a un
+// profil de risque radicalement different (vrai stop-loss + DCA, pas hold-
+// to-resolution pur), il doit se reperer d'un coup d'oeil dans les positions
+// ouvertes, pas se noyer parmi les autres strategies.
+function strategyStyle(strat: string | undefined) {
+  if (strat === "steven_engine") return { text: "text-orange-300 font-medium", row: "bg-orange-500/[0.04]" };
+  if (strat === "twap_oracle" || strat === "twap_oracle_early") return { text: "text-fuchsia-400", row: "" };
+  return { text: "text-zinc-500", row: "" };
+}
+
 function StatTile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
     <div className="rounded-xl border border-white/8 bg-white/[0.02] p-3">
@@ -290,21 +301,24 @@ export function PositionsTab({ positions }: { positions: any[] }) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((p, i) => (
-                <tr key={i} className="border-b border-white/5 text-zinc-300 hover:bg-white/[0.02]">
+              {sorted.map((p, i) => {
+                const st = strategyStyle(p.strat);
+                return (
+                <tr key={i} className={`border-b border-white/5 text-zinc-300 hover:bg-white/[0.02] ${st.row}`}>
                   <td className="px-2 py-2 font-medium text-zinc-100">{p.__sym}</td>
                   <td className="px-2 py-2">
                     <span className={p.side === "Up" ? "text-emerald-400" : "text-red-400"}>{p.side}</span>
                   </td>
                   <td className="px-2 py-2 text-zinc-500">{p.mode ?? "-"}</td>
-                  <td className="px-2 py-2 text-zinc-500">{p.strat ?? "-"}</td>
+                  <td className={`px-2 py-2 ${st.text}`}>{p.strat ?? "-"}</td>
                   <td className="px-2 py-2 tabular-nums">{Number(p.entry_price ?? 0).toFixed(3)}</td>
                   <td className="px-2 py-2 tabular-nums">{Number(p.filled_shares ?? 0).toFixed(2)}</td>
                   <td className="px-2 py-2 tabular-nums">{Number(p.cost ?? 0).toFixed(2)}$</td>
                   <td className="px-2 py-2 tabular-nums text-zinc-500">{fmtAge(positionOpenedTs(p))}</td>
                   <td className="px-2 py-2 tabular-nums text-zinc-500">{p.pnl_tp_stage ?? 0}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </Card>
@@ -312,13 +326,14 @@ export function PositionsTab({ positions }: { positions: any[] }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {sorted.map((p: any, i: number) => {
             const pts = (p.price_log ?? []).map((pt: any) => ({ ts: pt.ts, price: pt.price }));
+            const st = strategyStyle(p.strat);
             return (
-              <Card key={i}>
+              <Card key={i} className={st.row}>
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <span className="font-semibold text-zinc-200">
                     {p.__sym} · {p.side}
                   </span>
-                  <span className="text-zinc-500">{p.strat ?? "-"}</span>
+                  <span className={st.text}>{p.strat ?? "-"}</span>
                 </div>
                 <Sparkline symbol={`entree ${Number(p.entry_price ?? 0).toFixed(3)}`} points={pts} strike={p.entry_price} />
                 <div className="mt-2 grid grid-cols-4 gap-2 text-center text-[11px] text-zinc-400">

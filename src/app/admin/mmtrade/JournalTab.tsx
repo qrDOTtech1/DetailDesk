@@ -16,7 +16,7 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 // distincts) -- aucune heuristique inventee sur le texte libre, qui casserait
 // au premier changement de formulation.
 type Topic =
-  | "msf" | "oracle" | "achat" | "vente" | "verrou" | "pnl"
+  | "msf" | "oracle" | "steven" | "achat" | "vente" | "verrou" | "pnl"
   | "risque" | "blocage" | "marche" | "systeme" | "autre";
 
 // Ordre = priorite de classement : le premier tag trouve gagne. MSF passe
@@ -29,6 +29,10 @@ const TAGS: [Topic, string[]][] = [
            "MAKER-OUVERT-TP-PASSIF", "MAKER-OUVERT-TP-PASSIF-REPLI", "MAKER-OUVERT-TP-RATTRAPE",
            "MAKER-OUVERT-TP-RESIDU", "MAKER-OUVERT-RESIDU", "MAKER-OUVERT-CALM-SL", "PRE-OUVERTURE"]],
   ["oracle", ["TWAP-ORACLE", "TWAP-ORACLE-DIAG"]],
+  // STEVEN ENGINE (Steven 03/09, "rassure moi il le faut !") : meme raison
+  // que oracle -- passe AVANT achat/vente pour qu'une ligne STEVEN-DCA (qui
+  // est aussi un achat au sens large) reste categorisee Steven en premier.
+  ["steven", ["STEVEN-ENGINE", "STEVEN-DCA1", "STEVEN-DCA2", "STEVEN-SL"]],
   ["verrou", ["PAIRE-VERROUILLEE", "PAIRE-NON-VERROUILLEE", "ARB-ATOMIC", "PAIRE-CAP", "PAIRE-IMPOSSIBLE"]],
   ["vente", ["VENTE", "UNWIND", "UNWIND-PARTIEL", "ARB-PARALLEL-UNWIND", "ARB-BYPASS-UNWIND",
              "EXIT", "SPREAD-EXIT", "ZERO-LAG-CUT", "ZERO-JAMBE-NUE", "MIN-VENDABLE",
@@ -84,6 +88,7 @@ function classify(line: string): { topic: Topic; erreur: boolean; warn: boolean 
 const TOPIC_META: Record<Topic, { label: string; text: string; bar: string; dot: string }> = {
   msf:     { label: "MSF",        text: "text-zinc-100", bar: "border-l-zinc-200",   dot: "bg-zinc-200" },
   oracle:  { label: "Oracle",     text: "text-fuchsia-400", bar: "border-l-fuchsia-500", dot: "bg-fuchsia-500" },
+  steven:  { label: "Steven Engine", text: "text-orange-400", bar: "border-l-orange-500", dot: "bg-orange-500" },
   achat:   { label: "Achat",      text: "text-emerald-400", bar: "border-l-emerald-500", dot: "bg-emerald-500" },
   vente:   { label: "Revente",    text: "text-sky-400",  bar: "border-l-sky-500",    dot: "bg-sky-500" },
   verrou:  { label: "Verrou",     text: "text-amber-300", bar: "border-l-amber-400",  dot: "bg-amber-400" },
