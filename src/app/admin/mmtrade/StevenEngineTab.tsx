@@ -193,6 +193,8 @@ export function StevenEngineTab({ snapshot }: { snapshot: any }) {
             <NumField name="buy_max_price" label="Prix d'achat max (traineur)" defaultValue={cfg.buy_max_price ?? 0.62} />
             <NumField name="move_epsilon" label="Seuil de mouvement" defaultValue={cfg.move_epsilon ?? 0.0003} step="0.0001"
               hint="Mouvement de prix minimum pour qu'un actif compte comme 'parti' dans un sens (sinon neutre). Backteste sur 24h reelles : 0.0003 (0.03%) donne le meilleur resultat -- trop bas capte du bruit, trop haut bloque presque tous les signaux." />
+            <NumField name="confirmation_secs" label="Confirmation (s)" defaultValue={cfg.confirmation_secs ?? 30} step="5"
+              hint="Le signal (cote + traineur) doit tenir ce nombre de secondes avant l'achat -- filtre les retournements express juste apres l'entree. Backteste : win rate 62%->67%, pnl/trade +1.56$->+2.42$, mais moins de trades. 0 = achat immediat." />
           </div>
         </Card>
 
