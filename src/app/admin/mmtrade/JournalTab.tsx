@@ -99,7 +99,7 @@ const TOPIC_META: Record<Topic, { label: string; text: string; bar: string; dot:
   systeme: { label: "Systeme",    text: "text-indigo-400/90", bar: "border-l-indigo-500", dot: "bg-indigo-500" },
   autre:   { label: "Autre",      text: "text-zinc-500", bar: "border-l-transparent", dot: "bg-zinc-700" },
 };
-const TOPIC_ORDER: Topic[] = ["msf", "oracle", "achat", "vente", "verrou", "pnl", "risque", "blocage", "marche", "systeme", "autre"];
+const TOPIC_ORDER: Topic[] = ["msf", "oracle", "steven", "achat", "vente", "verrou", "pnl", "risque", "blocage", "marche", "systeme", "autre"];
 
 const SYMBOLES = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB"];
 
