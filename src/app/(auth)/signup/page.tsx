@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { AuthForm } from "../auth-form";
 import { signUp } from "../actions";
 
 export default function SignupPage() {
+  if (process.env.ALLOW_SIGNUP !== "true") notFound();
   return (
     <AuthForm
       title="Créer mon compte"

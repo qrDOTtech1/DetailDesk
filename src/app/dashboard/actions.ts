@@ -6,6 +6,7 @@ import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stripe, appUrl } from "@/lib/stripe";
 import { z } from "zod";
+import { ensureNfcPack } from "@/lib/bootstrap";
 import { sendEmail } from "@/lib/mailer";
 import { bookingCancelledEmail, orderStatusEmail } from "@/lib/emails";
 import {
@@ -66,27 +67,7 @@ export async function deleteService(formData: FormData) {
 
 export async function createNfcStarterPack(): Promise<void> {
   const ctx = await requireBusiness();
-  const existing = await db.service.count({
-    where: { businessId: ctx.business.id, category: { in: ["nfc", "keychain"] } },
-  });
-  if (existing === 0) {
-    const day = 1440;
-    const nfc = await db.service.create({ data: {
-      businessId: ctx.business.id, name: "Carte de visite NFC personnalisée", category: "nfc",
-      description: "Carte imprimée en 3D avec puce NFC noyée : un contact du téléphone ouvre ton lien. Tu la configures et la visualises en direct.",
-      priceCents: 2900, durationMinutes: 3 * day, depositType: "fixed", depositValue: 0, rebookAfterDays: 90,
-    } });
-    const key = await db.service.create({ data: {
-      businessId: ctx.business.id, name: "Porte-clé NFC personnalisé", category: "keychain",
-      description: "Porte-clé 3D avec puce NFC (10 formes au choix) : ton lien, ton nom, ton logo, en un geste.",
-      priceCents: 1900, durationMinutes: 3 * day, depositType: "fixed", depositValue: 0, rebookAfterDays: 90,
-    } });
-    await db.serviceAddon.createMany({ data: [
-      { businessId: ctx.business.id, serviceId: nfc.id, name: "Puce anti-métal Ø12", priceCents: 300 },
-      { businessId: ctx.business.id, serviceId: nfc.id, name: "Finition 2 couleurs (AMS)", priceCents: 500 },
-      { businessId: ctx.business.id, serviceId: key.id, name: "Finition 2 couleurs (AMS)", priceCents: 300 },
-    ] });
-  }
+  await ensureNfcPack(ctx.business.id);
   revalidatePath("/dashboard/services");
 }
 

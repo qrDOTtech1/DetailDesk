@@ -38,7 +38,6 @@ export default async function Home() {
           <nav className="flex items-center gap-2">
             <Link href="#catalogue"><Button variant="ghost" className="hidden sm:inline-flex">Catalogue</Button></Link>
             <Link href="/login"><Button variant="ghost">Connexion</Button></Link>
-            <Link href="/signup"><Button>Devenir atelier</Button></Link>
             <ThemeToggle />
           </nav>
         </div>

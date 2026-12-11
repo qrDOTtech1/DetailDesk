@@ -16,11 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       ]}
       submitLabel="Se connecter"
       footer={
-        <>
-          <Link href="/reset-password" className="hover:underline">Mot de passe oublié ?</Link>
-          {" · "}
-          <Link href="/signup" className="hover:underline">Créer un compte</Link>
-        </>
+        <Link href="/reset-password" className="hover:underline">Mot de passe oublié ?</Link>
       }
     />
   );

@@ -24,6 +24,8 @@ async function clientIp() {
 }
 
 export async function signUp(_prev: unknown, formData: FormData) {
+  // Inscriptions publiques fermées : l'atelier SHW et son admin viennent des variables d'environnement.
+  if (process.env.ALLOW_SIGNUP !== "true") return { error: "Les inscriptions sont fermées." };
   const parsed = credsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { password, full_name } = parsed.data;
