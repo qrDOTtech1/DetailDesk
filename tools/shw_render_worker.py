@@ -14,7 +14,7 @@ Modes :
     python tools/shw_render_worker.py --bibliotheque DIR   # pre-rend une photo par modele x objet x couleurs
 
 A lancer avec le Python qui a les dependances de 3DLAB (embreex, trimesh, shapely...), p. ex. le .venv de
-DAVINBOT-V2. Variables : DETAILDESK_URL (defaut https://detaildesk.pro), RENDER_WORKER_KEY, SHW3DLAB_PATH
+DAVINBOT-V2. Variables : DETAILDESK_URL (defaut https://detaildesk-production.up.railway.app), RENDER_WORKER_KEY, SHW3DLAB_PATH
 (defaut ../ATELIER-3D). Le worker ne parle a aucune imprimante et n'ecrit rien dans le depot 3DLAB.
 """
 from __future__ import annotations
@@ -173,7 +173,7 @@ def bibliotheque(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--site", default=os.environ.get("DETAILDESK_URL", "https://detaildesk.pro"))
+    ap.add_argument("--site", default=os.environ.get("DETAILDESK_URL", "https://detaildesk-production.up.railway.app"))
     ap.add_argument("--moteur", default=os.environ.get("SHW3DLAB_PATH", str((ICI.parent.parent / "ATELIER-3D").resolve())))
     ap.add_argument("--bibliotheque", metavar="DIR")
     ap.add_argument("--force", action="store_true")
