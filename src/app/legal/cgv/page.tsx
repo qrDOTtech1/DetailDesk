@@ -8,37 +8,34 @@ export default function CGV() {
 
       <h2>1. Objet</h2>
       <p>
-        DetailDesk est un service SaaS de réservation et de gestion destiné aux professionnels
-        du detailing automobile. Les présentes conditions régissent l&apos;abonnement des
-        Professionnels au service et l&apos;utilisation des pages publiques de réservation par
-        leurs clients finaux.
+        DetailDesk est la boutique en ligne des ateliers partenaires SHW 3DLAB (distributeur
+        officiel des produits SHW 3DLAB) : cartes NFC, porte-clés, marque-pages, clips et pièces
+        imprimées en 3D, fabriqués sur commande. Les présentes conditions régissent l&apos;accès
+        des ateliers (« Professionnels ») au service et les commandes passées par leurs
+        clients finaux via les pages boutique.
       </p>
 
-      <h2>2. Abonnement et tarifs</h2>
+      <h2>2. Accès au service</h2>
       <p>
-        L&apos;abonnement « DetailDesk Pro » est facturé <strong>29 € TTC par mois</strong>,
-        sans engagement, après une période d&apos;essai gratuite de 14 jours. Il inclut
-        l&apos;ensemble des fonctionnalités du service ainsi que 150 SMS de rappel par mois.
-        Au-delà, les SMS supplémentaires sont facturés <strong>1 € par tranche de 10 SMS</strong>.
-        Le paiement s&apos;effectue par carte via Stripe. L&apos;abonnement est résiliable à
-        tout moment depuis l&apos;espace de facturation ; la résiliation prend effet à la fin
-        de la période en cours.
+        Les conditions d&apos;accès et tarifaires applicables aux ateliers partenaires sont
+        communiquées par SHW 3DLAB lors de l&apos;ouverture de l&apos;atelier. Le paiement des
+        commandes des clients finaux est traité par Stripe.
       </p>
 
       <h2>3. Paiements des clients finaux</h2>
       <p>
-        Les acomptes réglés par les clients finaux lors d&apos;une réservation sont encaissés
-        directement sur le compte Stripe du Professionnel concerné, qui est seul vendeur de la
-        prestation. Matable.pro n&apos;est pas partie au contrat de prestation entre le
+        Les paiements réglés par les clients finaux lors d&apos;une commande sont encaissés
+        directement sur le compte Stripe du Professionnel concerné, qui est seul vendeur du
+        produit. Matable.pro n&apos;est pas partie au contrat de vente entre le
         Professionnel et son client. Les conditions d&apos;annulation et de remboursement des
-        acomptes sont celles affichées par chaque Professionnel sur sa page de réservation.
+        commandes sont celles affichées par chaque Professionnel sur sa page boutique.
       </p>
 
       <h2>4. Obligations du Professionnel</h2>
       <p>
         Le Professionnel s&apos;engage à fournir des informations exactes, à honorer les
-        réservations confirmées, à respecter la réglementation applicable à son activité et à
-        n&apos;utiliser les données de ses clients (dont les photos de véhicules) que dans le
+        commandes confirmées, à respecter la réglementation applicable à son activité et à
+        n&apos;utiliser les données de ses clients (dont les photos de commandes) que dans le
         cadre prévu par la politique de confidentialité et les consentements recueillis.
       </p>
 
@@ -47,8 +44,8 @@ export default function CGV() {
         Matable.pro s&apos;efforce d&apos;assurer une disponibilité maximale du service, sans
         garantie d&apos;absence d&apos;interruption. La responsabilité de Matable.pro est
         limitée au montant des sommes versées par le Professionnel au titre des trois derniers
-        mois d&apos;abonnement. Matable.pro ne saurait être tenue responsable de la qualité des
-        prestations réalisées par les Professionnels.
+        mois. Matable.pro ne saurait être tenue responsable de la qualité des
+        produits fabriqués par les Professionnels.
       </p>
 
       <h2>6. Résiliation et suppression des données</h2>

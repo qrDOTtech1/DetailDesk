@@ -6,8 +6,8 @@ import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, EmptyState, StatusBadge } from "@/components/ui";
 
 const filters = [
-  ["all", "Toutes"], ["pending", "En attente"], ["confirmed", "Confirmées"],
-  ["completed", "Terminées"], ["cancelled", "Annulées"], ["no_show", "No-show"],
+  ["all", "Toutes"], ["pending", "Reçues"], ["confirmed", "En fabrication"],
+  ["completed", "Prêtes / livrées"], ["cancelled", "Annulées"], ["no_show", "Retournées"],
 ] as const;
 
 export default async function BookingsPage({ searchParams }: {
@@ -28,16 +28,14 @@ export default async function BookingsPage({ searchParams }: {
             { customer: { fullName: { contains: q, mode: "insensitive" } } },
             { customer: { email: { contains: q, mode: "insensitive" } } },
             { customer: { phone: { contains: q } } },
-            { vehicle: { make: { contains: q, mode: "insensitive" } } },
-            { vehicle: { model: { contains: q, mode: "insensitive" } } },
-            { vehicle: { plate: { contains: q, mode: "insensitive" } } },
+            { personalization: { contains: q, mode: "insensitive" } },
             { service: { name: { contains: q, mode: "insensitive" } } },
           ],
         } : {}),
         ...(dateOk(from) ? { startsAt: { gte: new Date(`${from}T00:00:00`) } } : {}),
         ...(dateOk(to) ? { endsAt: { lte: new Date(`${to}T23:59:59`) } } : {}),
       },
-      include: { service: true, customer: true, vehicle: true },
+      include: { service: true, customer: true },
       orderBy: { startsAt: "desc" }, take: 100,
     }),
     db.businessSettings.findUnique({ where: { businessId: ctx.business.id }, select: { timezone: true } }),
@@ -48,15 +46,15 @@ export default async function BookingsPage({ searchParams }: {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Réservations</h1>
-        <Link href="/dashboard/bookings/new"><Button size="sm">+ Réservation</Button></Link>
+        <h1 className="text-xl font-bold">Commandes</h1>
+        <Link href="/dashboard/bookings/new"><Button size="sm">+ Commande</Button></Link>
       </div>
 
       <form method="GET" className="flex flex-wrap items-end gap-2 rounded-lg border bg-background p-3">
         <input type="hidden" name="status" value={status} />
         <div className="min-w-48 flex-1">
-          <label className="text-xs text-muted-foreground">Recherche (client, email, véhicule, plaque, service)</label>
-          <input name="q" defaultValue={q} placeholder="karim, mercedes, AB-123…"
+          <label className="text-xs text-muted-foreground">Recherche (client, email, produit, personnalisation)</label>
+          <input name="q" defaultValue={q} placeholder="karim, carte NFC, garage martin…"
             className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
         </div>
         <div>
@@ -85,7 +83,7 @@ export default async function BookingsPage({ searchParams }: {
         ))}
       </div>
       {bookings.length === 0 ? (
-        <EmptyState title="Aucune réservation" description="Partage ton lien public pour en recevoir." />
+        <EmptyState title="Aucune commande" description="Partage le lien de ta boutique pour en recevoir." />
       ) : (
         <div className="space-y-2">
           {bookings.map((b) => (
@@ -93,17 +91,17 @@ export default async function BookingsPage({ searchParams }: {
               <Card className="hover:bg-accent">
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div>
-                    <p className="font-medium">{b.customer.fullName} — {b.service.name}</p>
+                    <p className="font-medium">{b.customer.fullName} — {b.quantity > 1 ? `${b.quantity} × ` : ""}{b.service.name}</p>
                     <p className="text-sm text-muted-foreground">
                       {formatDateTime(b.startsAt.toISOString(), tz)}
-                      {b.vehicle ? ` · ${b.vehicle.make} ${b.vehicle.model}` : ""}
+                      {b.personalization ? ` · « ${b.personalization} »` : ""}
                       {" · "}{formatCents(b.totalPriceCents)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     {b.depositAmountCents > 0 && (
                       <Badge variant={b.depositPaid ? "success" : "warning"}>
-                        Acompte {b.depositPaid ? "payé" : "en attente"}
+                        Paiement {b.depositPaid ? "reçu" : "en attente"}
                       </Badge>
                     )}
                     <StatusBadge status={b.status} />

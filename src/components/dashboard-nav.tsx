@@ -5,12 +5,10 @@ import { cn } from "@/lib/utils";
 
 const items = [
   ["/dashboard", "Aperçu"],
-  ["/dashboard/calendar", "Planning"],
-  ["/dashboard/bookings", "Réservations"],
+  ["/dashboard/bookings", "Commandes"],
+  ["/dashboard/services", "Produits"],
   ["/dashboard/invoices", "Factures"],
-  ["/dashboard/services", "Services"],
   ["/dashboard/customers", "Clients"],
-  ["/dashboard/availability", "Disponibilités"],
   ["/dashboard/settings", "Réglages"],
 ] as const;
 

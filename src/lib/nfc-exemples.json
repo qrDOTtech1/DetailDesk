@@ -1,0 +1,67 @@
+{
+ "avocat": {
+  "nom": "Me Claire Duval",
+  "ligne2": "Avocate au Barreau de Lyon",
+  "ligne3": "04 78 00 00 00"
+ },
+ "immobilier": {
+  "nom": "Julien Morel",
+  "ligne2": "Conseiller immobilier",
+  "ligne3": "06 00 00 00 00"
+ },
+ "mecanique": {
+  "nom": "Garage Lefèvre",
+  "ligne2": "Mécanique auto",
+  "ligne3": "05 00 00 00 00"
+ },
+ "coiffure": {
+  "nom": "Atelier Léa",
+  "ligne2": "Coiffure · Barbier",
+  "ligne3": "06 00 00 00 00"
+ },
+ "restaurant": {
+  "nom": "Chez Marius",
+  "ligne2": "Cuisine de saison",
+  "ligne3": "04 00 00 00 00"
+ },
+ "btp": {
+  "nom": "Durand Rénovation",
+  "ligne2": "Plomberie · Électricité",
+  "ligne3": "06 00 00 00 00"
+ },
+ "sante": {
+  "nom": "Sophie Martin",
+  "ligne2": "Kinésithérapeute",
+  "ligne3": "06 00 00 00 00"
+ },
+ "photo": {
+  "nom": "Inès Garnier",
+  "ligne2": "Photographe",
+  "ligne3": "inesgarnier.fr"
+ },
+ "coach": {
+  "nom": "Karim Benali",
+  "ligne2": "Coach sportif",
+  "ligne3": "06 00 00 00 00"
+ },
+ "tech": {
+  "nom": "Thomas Roux",
+  "ligne2": "Développeur freelance",
+  "ligne3": "thomasroux.dev"
+ },
+ "fleuriste": {
+  "nom": "Rose & Sauge",
+  "ligne2": "Artisan fleuriste",
+  "ligne3": "06 00 00 00 00"
+ },
+ "architecte": {
+  "nom": "Atelier Vidal",
+  "ligne2": "Architecture intérieure",
+  "ligne3": "atelier-vidal.fr"
+ },
+ "commerce": {
+  "nom": "La Petite Boutique",
+  "ligne2": "Mode · Cadeaux",
+  "ligne3": "06 00 00 00 00"
+ }
+}

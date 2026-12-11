@@ -2,16 +2,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { updateBookingStatus } from "../../actions";
+import { updateBookingStatus, updateOrderTracking } from "../../actions";
 import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
 import { PhotoPanel } from "./photo-panel";
-import { RescheduleForm } from "./reschedule-form";
 import { RefundButton } from "./refund-button";
+import { NfcPreview } from "@/components/nfc-preview";
+import { nfcConfigSchema } from "@/lib/nfc-catalog";
+
+/** La commande stocke le réglage moteur + la config d'origine (_config) pour ré-afficher l'aperçu. */
+function rebuildCfg(j: Record<string, unknown>) {
+  return (j._config as Record<string, unknown>) ?? {};
+}
 
 const transitions: Record<string, [string, string][]> = {
-  pending: [["confirmed", "Confirmer"], ["cancelled", "Annuler"]],
-  confirmed: [["completed", "Marquer terminée"], ["no_show", "No-show"], ["cancelled", "Annuler"]],
+  pending: [["confirmed", "Lancer la fabrication"], ["cancelled", "Annuler"]],
+  confirmed: [["completed", "Prête / expédiée"], ["no_show", "Retournée"], ["cancelled", "Annuler"]],
   completed: [], cancelled: [], no_show: [],
 };
 
@@ -22,7 +28,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const booking = await db.booking.findFirst({
     where: { id, businessId: ctx.business.id },
     include: {
-      service: true, customer: true, vehicle: true,
+      service: true, customer: true,
       bookingAddons: true,
       photos: { select: { id: true, kind: true, isShareable: true }, orderBy: { createdAt: "asc" } },
     },
@@ -39,12 +45,17 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
     db.payment.findMany({ where: { bookingId: id }, orderBy: { createdAt: "desc" } }),
   ]);
   const tz = settings?.timezone ?? "Europe/Paris";
+  const renderHash = (booking.configJson as Record<string, unknown> | null)?._renderHash as string | undefined;
+  const render = renderHash
+    ? await db.nfcRender.findUnique({ where: { hash: renderHash }, select: { status: true } })
+    : null;
+  const nfc = nfcConfigSchema.safeParse(booking.configJson ? { ...(booking.configJson as object), ...rebuildCfg(booking.configJson as Record<string, unknown>) } : null);
 
   return (
     <div className="space-y-6">
-      <Link href="/dashboard/bookings" className="text-sm text-muted-foreground hover:underline">← Réservations</Link>
+      <Link href="/dashboard/bookings" className="text-sm text-muted-foreground hover:underline">← Commandes</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{booking.service.name} — {booking.customer.fullName}</h1>
+        <h1 className="text-xl font-bold">{booking.quantity > 1 ? `${booking.quantity} × ` : ""}{booking.service.name} — {booking.customer.fullName}</h1>
         <StatusBadge status={booking.status} />
       </div>
 
@@ -56,7 +67,6 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             <Button type="submit" variant={status === "cancelled" ? "destructive" : "default"} size="sm">{label}</Button>
           </form>
         ))}
-        {["pending", "confirmed"].includes(booking.status) && <RescheduleForm bookingId={booking.id} />}
         {booking.status === "completed" && (
           <Link href={`/dashboard/invoices/new?booking_id=${booking.id}`}>
             <Button variant="outline" size="sm">Facturer</Button>
@@ -68,9 +78,13 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         <Card>
           <CardHeader><CardTitle>Détails</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <p><span className="text-muted-foreground">Date :</span> {formatDateTime(booking.startsAt.toISOString(), tz)}</p>
-            <p><span className="text-muted-foreground">Fin :</span> {formatDateTime(booking.endsAt.toISOString(), tz)}</p>
-            <p><span className="text-muted-foreground">Prix :</span> {formatCents(booking.totalPriceCents)}</p>
+            <p><span className="text-muted-foreground">Commandée le :</span> {formatDateTime(booking.startsAt.toISOString(), tz)}</p>
+            <p><span className="text-muted-foreground">Prête vers le :</span> {formatDateTime(booking.endsAt.toISOString(), tz)}</p>
+            <p><span className="text-muted-foreground">Quantité :</span> {booking.quantity}</p>
+            {booking.personalization && (
+              <p className="rounded-md bg-primary/10 p-2"><span className="text-muted-foreground">Personnalisation :</span> <strong>{booking.personalization}</strong></p>
+            )}
+            <p><span className="text-muted-foreground">Total :</span> {formatCents(booking.totalPriceCents)}</p>
             {booking.bookingAddons.length > 0 && (
               <p>
                 <span className="text-muted-foreground">Options :</span>{" "}
@@ -78,7 +92,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               </p>
             )}
             <p>
-              <span className="text-muted-foreground">Acompte :</span> {formatCents(booking.depositAmountCents)}{" "}
+              <span className="text-muted-foreground">Paiement en ligne :</span> {formatCents(booking.depositAmountCents)}{" "}
               {booking.depositAmountCents > 0 && (
                 <Badge variant={booking.depositPaid ? "success" : "warning"}>{booking.depositPaid ? "payé" : "non payé"}</Badge>
               )}
@@ -88,7 +102,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Client & véhicule</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Client & livraison</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p>
               <Link href={`/dashboard/customers/${booking.customer.id}`} className="font-medium hover:underline">
@@ -96,8 +110,19 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               </Link><br />
               <span className="text-muted-foreground">{[booking.customer.email, booking.customer.phone].filter(Boolean).join(" · ")}</span>
             </p>
-            {booking.vehicle && (
-              <p>{booking.vehicle.make} {booking.vehicle.model} {booking.vehicle.year ?? ""} {booking.vehicle.plate ? `· ${booking.vehicle.plate}` : ""}</p>
+            <p>
+              <span className="text-muted-foreground">Mode :</span>{" "}
+              {booking.deliveryMethod === "ship" ? "Expédition" : "Retrait à l'atelier"}
+              {booking.shippingAddress && <><br /><span className="whitespace-pre-line">{booking.shippingAddress}</span></>}
+            </p>
+            {booking.deliveryMethod === "ship" && (
+              <form action={updateOrderTracking} className="flex gap-2">
+                <input type="hidden" name="id" value={booking.id} />
+                <input name="tracking_number" defaultValue={booking.trackingNumber ?? ""}
+                  placeholder="N° de suivi colis"
+                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs" />
+                <Button type="submit" size="sm" variant="outline">OK</Button>
+              </form>
             )}
           </CardContent>
         </Card>
@@ -122,6 +147,36 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           </CardContent>
         </Card>
       </div>
+
+      {nfc.success && (
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Configuration NFC (prête pour 3DLAB)</CardTitle>
+            <a href={`/api/orders/${booking.id}/config`}>
+              <Button variant="outline" size="sm">Télécharger les réglages .json</Button>
+            </a>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {render?.status === "done" && renderHash ? (
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(["trois_quarts", "face", "dessus"] as const).map((v) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={v} src={`/api/nfc/render/${renderHash}/${v}`} alt={`Rendu ${v}`}
+                    className="aspect-[4/3] w-full rounded-md border object-cover" loading="lazy" />
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Rendu photo exact {render ? "en attente du worker 3DLAB de l'atelier (statut : " + render.status + ")" : "non demandé"}.
+              </p>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><p className="mb-1 text-xs text-muted-foreground">Aperçu rapide — recto</p><NfcPreview cfg={nfc.data} face="recto" /></div>
+              <div><p className="mb-1 text-xs text-muted-foreground">Aperçu rapide — verso</p><NfcPreview cfg={nfc.data} face="verso" /></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <PhotoPanel bookingId={booking.id} consentGranted={Boolean(consent?.granted)}
         photos={booking.photos.map((p) => ({ id: p.id, kind: p.kind, isShareable: p.isShareable }))} />

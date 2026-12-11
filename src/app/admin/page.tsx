@@ -29,7 +29,7 @@ export default async function AdminPage() {
     ["Stripe connectés", stripeConnected],
     ["Users", userCount],
     ["Bookings", bookings.length],
-    ["Acomptes encaissés", formatCents(totalDeposits)],
+    ["Paiements encaissés", formatCents(totalDeposits)],
     ["Paiements pending", pendingPayments],
     ["Paiements failed", failedPayments],
     ["Emails en échec", emailFails],
@@ -52,7 +52,7 @@ export default async function AdminPage() {
           {Object.entries(byStatus).map(([s, n]) => (
             <span key={s} className="rounded bg-zinc-800 px-2 py-1">{s}: <strong>{n}</strong></span>
           ))}
-          {Object.keys(byStatus).length === 0 && <span className="text-zinc-500">Aucune réservation.</span>}
+          {Object.keys(byStatus).length === 0 && <span className="text-zinc-500">Aucune commande.</span>}
         </div>
       </div>
     </div>

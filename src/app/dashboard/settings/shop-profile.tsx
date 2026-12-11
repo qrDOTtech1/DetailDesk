@@ -16,7 +16,7 @@ export function ShopProfileForm({ profile }: { profile: Profile }) {
         <Label>Description de l&apos;atelier</Label>
         <Textarea name="description" rows={4} defaultValue={profile.description ?? ""}
           placeholder="Ce qui te distingue : expérience, spécialités, matériel, valeurs…" />
-        <p className="text-xs text-muted-foreground">Affichée sur ta page de réservation publique.</p>
+        <p className="text-xs text-muted-foreground">Affichée sur ta boutique publique.</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5"><Label>SIRET (optionnel)</Label>
@@ -92,7 +92,7 @@ export function GalleryManager({ photos }: { photos: GalleryPhoto[] }) {
         <Button type="submit" size="sm" disabled={pending}>{pending ? "…" : "Ajouter"}</Button>
       </form>
       {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
-      <p className="text-xs text-muted-foreground">Jusqu&apos;à 20 photos, visibles sur ta page de réservation publique.</p>
+      <p className="text-xs text-muted-foreground">Jusqu&apos;à 20 photos, visibles sur ta boutique publique.</p>
     </div>
   );
 }

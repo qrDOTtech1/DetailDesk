@@ -3,7 +3,6 @@ import { requirePortalCustomer } from "@/lib/portal-auth";
 import { db } from "@/lib/db";
 import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
-import { MakeLogo } from "@/components/vehicle-picker";
 import { portalSignOut, setPortalConsent } from "./actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -18,20 +17,18 @@ export default async function PortalPage() {
   const customer = await requirePortalCustomer();
   const now = new Date();
 
-  const [bookings, vehicles, photos, consent, settings, promos] = await Promise.all([
+  const [bookings, photos, consent, settings, promos] = await Promise.all([
     db.booking.findMany({
       where: { customerId: customer.id, businessId: customer.businessId },
-      include: { service: true, vehicle: true },
+      include: { service: true },
       orderBy: { startsAt: "desc" }, take: 50,
     }),
-    db.vehicle.findMany({ where: { customerId: customer.id, businessId: customer.businessId } }),
     db.bookingPhoto.findMany({
       where: {
         businessId: customer.businessId,
         OR: [
           { customerId: customer.id },
           { booking: { customerId: customer.id } },
-          { vehicle: { customerId: customer.id } },
         ],
       },
       select: { id: true, kind: true, caption: true },
@@ -51,8 +48,8 @@ export default async function PortalPage() {
   ]);
 
   const tz = settings?.timezone ?? "Europe/Paris";
-  const upcoming = bookings.filter((b) => b.startsAt >= now && ["pending", "confirmed"].includes(b.status));
-  const past = bookings.filter((b) => b.startsAt < now || !["pending", "confirmed"].includes(b.status));
+  const upcoming = bookings.filter((b) => ["pending", "confirmed"].includes(b.status));
+  const past = bookings.filter((b) => !["pending", "confirmed"].includes(b.status));
   const completedCount = bookings.filter((b) => b.status === "completed").length;
   const loyalty = loyaltyLabel(completedCount, customer.isVip);
   const biz = customer.business;
@@ -82,7 +79,7 @@ export default async function PortalPage() {
             <Badge variant={loyalty.variant}>{loyalty.label}</Badge>
           </div>
           <Link href={`/b/${biz.slug}`}>
-            <Button>Reprendre rendez-vous</Button>
+            <Button>Commander à nouveau</Button>
           </Link>
         </div>
 
@@ -101,17 +98,20 @@ export default async function PortalPage() {
         )}
 
         <Card>
-          <CardHeader><CardTitle>Prochains rendez-vous</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Commandes en cours</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aucun rendez-vous prévu. <Link href={`/b/${biz.slug}`} className="underline">Réserver un créneau</Link>
+                Aucune commande en cours. <Link href={`/b/${biz.slug}`} className="underline">Retourner à la boutique</Link>
               </p>
             ) : upcoming.map((b) => (
               <div key={b.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
                 <div>
-                  <p className="font-medium">{b.service.name}</p>
-                  <p className="text-xs text-muted-foreground">{formatDateTime(b.startsAt.toISOString(), tz)}</p>
+                  <p className="font-medium">{b.quantity > 1 ? `${b.quantity} × ` : ""}{b.service.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Commandée le {formatDateTime(b.startsAt.toISOString(), tz)}
+                    {b.trackingNumber ? ` · suivi ${b.trackingNumber}` : ""}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span>{formatCents(b.totalPriceCents)}</span>
@@ -122,27 +122,9 @@ export default async function PortalPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Mes véhicules</CardTitle></CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-2">
-            {vehicles.length === 0 && <p className="text-sm text-muted-foreground">—</p>}
-            {vehicles.map((v) => (
-              <div key={v.id} className="flex items-center gap-3 rounded-md border p-3">
-                <MakeLogo make={v.make} className="h-10 w-10" />
-                <div className="text-sm">
-                  <p className="font-medium">{v.make} {v.model}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {[v.trim, v.year, v.plate].filter(Boolean).join(" · ") || " "}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
         {photos.length > 0 && (
           <Card>
-            <CardHeader><CardTitle>Photos de mes prestations</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Photos de mes commandes</CardTitle></CardHeader>
             <CardContent>
               <div className="grid grid-cols-3 gap-2">
                 {photos.map((p) => (
@@ -161,17 +143,14 @@ export default async function PortalPage() {
         )}
 
         <Card>
-          <CardHeader><CardTitle>Historique</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Historique des commandes</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {past.length === 0 ? <p className="text-sm text-muted-foreground">—</p> :
               past.slice(0, 10).map((b) => (
                 <div key={b.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
                   <div>
-                    <p className="font-medium">{b.service.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(b.startsAt.toISOString(), tz)}
-                      {b.vehicle ? ` · ${b.vehicle.make} ${b.vehicle.model}` : ""}
-                    </p>
+                    <p className="font-medium">{b.quantity > 1 ? `${b.quantity} × ` : ""}{b.service.name}</p>
+                    <p className="text-xs text-muted-foreground">{formatDateTime(b.startsAt.toISOString(), tz)}</p>
                   </div>
                   <StatusBadge status={b.status} />
                 </div>
@@ -183,7 +162,7 @@ export default async function PortalPage() {
           <CardHeader><CardTitle>Mes photos et la galerie publique</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              {biz.name} peut présenter des photos avant/après de tes prestations dans sa galerie
+              {biz.name} peut présenter des photos de tes commandes réalisées dans sa galerie
               publique, uniquement avec ton accord. Tu peux changer d&apos;avis à tout moment.
             </p>
             <form action={setPortalConsent}>

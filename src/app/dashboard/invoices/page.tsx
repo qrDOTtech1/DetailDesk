@@ -21,7 +21,7 @@ export default async function InvoicesPage() {
       </div>
 
       {invoices.length === 0 ? (
-        <EmptyState title="Aucune facture" description="Crée ta première facture depuis une réservation terminée ou manuellement."
+        <EmptyState title="Aucune facture" description="Crée ta première facture depuis une commande terminée ou manuellement."
           action={<Link href="/dashboard/invoices/new"><Button>Créer une facture</Button></Link>} />
       ) : (
         <Card>

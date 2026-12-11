@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { updateBusiness, updateSettings } from "../actions";
-import { Button, Input, Label, Select, Textarea } from "@/components/ui";
+import { Button, Input, Label, Textarea } from "@/components/ui";
 
 type Business = {
   name: string; email: string; phone: string | null; address: string | null;
@@ -24,12 +24,7 @@ export function BusinessSettingsForm({ business }: { business: Business }) {
         <div className="space-y-1.5"><Label>Téléphone</Label><Input name="phone" defaultValue={business.phone ?? ""} /></div>
       </div>
       <div className="space-y-1.5"><Label>Adresse</Label><Input name="address" defaultValue={business.address ?? ""} /></div>
-      <div className="space-y-1.5">
-        <Label>Type</Label>
-        <Select name="business_type" defaultValue={business.business_type}>
-          <option value="studio">Studio</option><option value="mobile">Mobile</option><option value="both">Les deux</option>
-        </Select>
-      </div>
+      <input type="hidden" name="business_type" value={business.business_type} />
       <div className="space-y-1.5"><Label>Logo (URL)</Label><Input name="logo_url" defaultValue={business.logo_url ?? ""} /></div>
       <div className="space-y-1.5"><Label>Politique d&apos;annulation</Label>
         <Textarea name="cancellation_policy" defaultValue={business.cancellation_policy ?? ""} /></div>
@@ -44,26 +39,19 @@ export function BookingSettingsForm({ settings }: { settings: Settings }) {
   const [state, formAction, pending] = useActionState(updateSettings, null);
   return (
     <form action={formAction} className="space-y-3">
-      <div className="space-y-1.5"><Label>Fuseau horaire (IANA)</Label>
-        <Input name="timezone" required defaultValue={settings?.timezone ?? "Europe/Paris"} /></div>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="space-y-1.5"><Label>Rappel (h avant)</Label>
-          <Input name="reminder_hours_before" type="number" min={1} defaultValue={settings?.reminder_hours_before ?? 24} /></div>
-        <div className="space-y-1.5"><Label>Préavis mini (h)</Label>
-          <Input name="booking_notice_hours" type="number" min={0} defaultValue={settings?.booking_notice_hours ?? 12} /></div>
-        <div className="space-y-1.5"><Label>Buffer (min)</Label>
-          <Input name="buffer_minutes" type="number" min={0} defaultValue={settings?.buffer_minutes ?? 15} /></div>
-      </div>
-      <div className="space-y-1.5"><Label>Message de confirmation (optionnel)</Label>
+      <input type="hidden" name="timezone" value={settings?.timezone ?? "Europe/Paris"} />
+      <input type="hidden" name="reminder_hours_before" value={settings?.reminder_hours_before ?? 24} />
+      <input type="hidden" name="booking_notice_hours" value={settings?.booking_notice_hours ?? 12} />
+      <input type="hidden" name="buffer_minutes" value={settings?.buffer_minutes ?? 15} />
+      <div className="space-y-1.5"><Label>Message affiché après la commande (optionnel)</Label>
         <Textarea name="confirmation_message" defaultValue={settings?.confirmation_message ?? ""} /></div>
-      <div className="space-y-1.5"><Label>Message de rappel (optionnel)</Label>
-        <Textarea name="reminder_message" defaultValue={settings?.reminder_message ?? ""} /></div>
+      <input type="hidden" name="reminder_message" value={settings?.reminder_message ?? ""} />
       <div className="space-y-1.5">
         <Label>Lien avis Google (optionnel)</Label>
         <Input name="google_review_url" type="url" placeholder="https://g.page/r/…/review"
           defaultValue={settings?.google_review_url ?? ""} />
         <p className="text-xs text-muted-foreground">
-          Si renseigné, tes clients reçoivent automatiquement une demande d&apos;avis après chaque prestation terminée.
+          Si renseigné, tes clients reçoivent automatiquement une demande d&apos;avis après chaque commande livrée.
         </p>
       </div>
       <div className="flex items-start gap-2">
@@ -72,7 +60,7 @@ export function BookingSettingsForm({ settings }: { settings: Settings }) {
         <div>
           <Label htmlFor="show_public_gallery">Galerie publique &quot;Nos réalisations&quot;</Label>
           <p className="text-xs text-muted-foreground">
-            Affiche sur ta page de réservation les photos que tu as marquées publiques,
+            Affiche dans ta boutique les photos de commandes que tu as marquées publiques,
             uniquement pour les clients ayant donné leur accord.
           </p>
         </div>

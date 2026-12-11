@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
-import { bookingReminderEmail, reviewRequestEmail, rebookingEmail } from "@/lib/emails";
+import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
-import { sendSms } from "@/lib/sms";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Reminder cron — call hourly:
+ * Boutique cron — call hourly:
  *   GET /api/cron/reminders  with header  Authorization: Bearer <CRON_SECRET>
- * Sends the reminder email once per booking when now >= starts_at - reminder_hours_before.
+ * Expire les paiements en ligne abandonnés, envoie les demandes d'avis
+ * (commande livrée) et les relances de réachat.
  */
 export async function GET(request: Request) {
   const auth = request.headers.get("authorization");
@@ -19,10 +19,9 @@ export async function GET(request: Request) {
   }
 
   const now = new Date();
-  const horizon = new Date(now.getTime() + 72 * 3600_000); // look 72h ahead max
 
-  // Expire abandoned deposit checkouts: pending + unpaid deposit + older than
-  // 2h → cancel so the slot is freed (Stripe Checkout expires at 24h anyway).
+  // Expire abandoned online checkouts: pending + unpaid + older than 2h → cancel
+  // (Stripe Checkout expires at 24h anyway).
   const stale = await db.booking.findMany({
     where: {
       status: "pending", depositPaid: false, depositAmountCents: { gt: 0 },
@@ -37,63 +36,6 @@ export async function GET(request: Request) {
         data: { businessId: b.businessId, bookingId: b.id, oldStatus: "pending", newStatus: "cancelled" },
       }),
     ]);
-  }
-
-  const bookings = await db.booking.findMany({
-    where: {
-      status: { in: ["pending", "confirmed"] },
-      startsAt: { gte: now, lte: horizon },
-    },
-    include: { service: true, customer: true, business: true, reminder: true },
-  });
-
-  let sent = 0;
-  let smsSent = 0;
-  for (const b of bookings) {
-    if (b.reminder) continue;
-    if (!b.customer.email && !b.customer.phone) continue;
-
-    const settings = await db.businessSettings.findUnique({ where: { businessId: b.businessId } });
-    const hoursBefore = settings?.reminderHoursBefore ?? 24;
-    const sendAt = new Date(b.startsAt.getTime() - hoursBefore * 3600_000);
-    if (now < sendAt) continue;
-
-    const tz = settings?.timezone ?? "Europe/Paris";
-
-    if (b.customer.email) {
-      const email = bookingReminderEmail({
-        businessName: b.business.name,
-        customerName: b.customer.fullName,
-        serviceName: b.service.name,
-        startsAt: b.startsAt.toISOString(),
-        timezone: tz,
-        totalCents: b.totalPriceCents,
-        depositCents: b.depositAmountCents,
-        cancelUrl: appUrl(`/cancel/${b.publicCancelToken}`),
-      }, settings?.reminderMessage);
-      await sendEmail({
-        type: "booking_reminder", to: b.customer.email, ...email,
-        businessId: b.businessId, bookingId: b.id,
-      });
-    }
-
-    // SMS reminder — opt-in per business; overage above the monthly quota
-    // is billed to the pro (1€ / 10 SMS), so we keep sending past quota.
-    if (settings?.smsRemindersEnabled && b.customer.phone) {
-      const when = new Intl.DateTimeFormat("fr-FR", {
-        weekday: "short", day: "numeric", month: "short",
-        hour: "2-digit", minute: "2-digit", timeZone: tz,
-      }).format(b.startsAt);
-      const ok = await sendSms({
-        to: b.customer.phone,
-        body: `Rappel RDV ${b.business.name} : ${b.service.name} ${when}. Empêchement ? ${appUrl(`/cancel/${b.publicCancelToken}`)}`,
-        businessId: b.businessId, bookingId: b.id,
-      });
-      if (ok) smsSent++;
-    }
-
-    await db.bookingReminder.create({ data: { bookingId: b.id } });
-    sent++;
   }
 
   // ── Google review requests: completed in the last 7 days, business has a
@@ -135,11 +77,11 @@ export async function GET(request: Request) {
     const dueAt = new Date(b.endsAt.getTime() + days * 24 * 3600_000);
     const windowEnd = new Date(dueAt.getTime() + 45 * 24 * 3600_000);
     if (now < dueAt || now > windowEnd || !b.customer.email) continue;
-    // skip if the customer already has an upcoming booking with this business
+    // skip if the customer already has an order in progress with this workshop
     const upcoming = await db.booking.count({
       where: {
         businessId: b.businessId, customerId: b.customerId,
-        status: { in: ["pending", "confirmed"] }, startsAt: { gte: now },
+        status: { in: ["pending", "confirmed"] },
       },
     });
     if (upcoming > 0) {
@@ -157,6 +99,6 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    ok: true, checked: bookings.length, sent, smsSent, expired: stale.length, reviews, rebookings,
+    ok: true, expired: stale.length, reviews, rebookings,
   });
 }

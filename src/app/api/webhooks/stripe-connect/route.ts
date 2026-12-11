@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { stripe, appUrl } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
-import { bookingConfirmationEmail, paymentConfirmationEmail } from "@/lib/emails";
+import { paymentConfirmationEmail } from "@/lib/emails";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +76,6 @@ export async function POST(request: Request) {
           cancelUrl: appUrl(`/cancel/${booking.publicCancelToken}`),
         };
         await sendEmail({ type: "payment_confirmation", to: booking.customer.email, ...paymentConfirmationEmail(info), businessId, bookingId });
-        await sendEmail({ type: "booking_confirmation", to: booking.customer.email, ...bookingConfirmationEmail(info), businessId, bookingId });
       }
       break;
     }

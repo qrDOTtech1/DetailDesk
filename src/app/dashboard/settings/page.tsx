@@ -1,29 +1,10 @@
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { refreshStripeStatus, connectStripe, toggleSmsReminders, startSubscription, openBillingPortal } from "../actions";
-import { getSmsUsage } from "@/lib/sms";
+import { refreshStripeStatus, connectStripe } from "../actions";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label } from "@/components/ui";
 import { BusinessSettingsForm, BookingSettingsForm } from "./settings-forms";
 import { PromoManager } from "./promo-manager";
 import { ShopProfileForm, LogoCoverUpload, GalleryManager } from "./shop-profile";
-
-async function SmsUsage({ businessId, quota }: { businessId: string; quota: number }) {
-  const usage = await getSmsUsage(businessId, quota);
-  return (
-    <div className="text-sm">
-      <p>
-        Ce mois-ci : <strong>{usage.sent}</strong> / {usage.quota} SMS inclus
-        {usage.overage > 0 && (
-          <span className="text-amber-700"> · dépassement {usage.overage} SMS = <strong>{usage.overageEur} €</strong></span>
-        )}
-      </p>
-      <div className="mt-1 h-2 w-48 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full ${usage.overage > 0 ? "bg-amber-500" : "bg-primary"}`}
-          style={{ width: `${Math.min(100, (usage.sent / usage.quota) * 100)}%` }} />
-      </div>
-    </div>
-  );
-}
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ stripe?: string }> }) {
   const { stripe: stripeParam } = await searchParams;
@@ -56,34 +37,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <h1 className="text-xl font-bold">Réglages</h1>
 
-      <Card id="billing">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Abonnement DetailDesk Pro
-            {["active", "trialing"].includes(ctx.business.subscription_status ?? "")
-              ? <Badge variant="success">{ctx.business.subscription_status === "trialing" ? "Essai en cours" : "Actif"}</Badge>
-              : ctx.business.subscription_status === "past_due"
-                ? <Badge variant="warning">Paiement en retard</Badge>
-                : <Badge variant="muted">Non abonné</Badge>}
-          </CardTitle>
-          <CardDescription>
-            29 €/mois tout inclus — 14 jours d&apos;essai gratuit, sans engagement.
-            150 SMS/mois inclus puis 1 € par tranche de 10 SMS.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {["active", "trialing", "past_due"].includes(ctx.business.subscription_status ?? "") ? (
-            <form action={openBillingPortal}>
-              <Button type="submit" variant="outline">Gérer mon abonnement (factures, carte, résiliation)</Button>
-            </form>
-          ) : (
-            <form action={startSubscription}>
-              <Button type="submit">Démarrer mon essai gratuit de 14 jours</Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-
       <Card id="stripe">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -93,7 +46,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               : <Badge variant="warning">Non connecté</Badge>}
           </CardTitle>
           <CardDescription>
-            Les acomptes de tes clients sont encaissés directement sur TON compte Stripe.
+            Les paiements de tes clients sont encaissés directement sur TON compte Stripe.
             DetailDesk ne touche pas ton argent.
           </CardDescription>
         </CardHeader>
@@ -114,15 +67,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Business</CardTitle>
-            <CardDescription>Slug public : /b/{ctx.business.slug} (non modifiable en V1)</CardDescription>
+            <CardTitle>Atelier</CardTitle>
+            <CardDescription>Boutique publique : /b/{ctx.business.slug} (non modifiable)</CardDescription>
           </CardHeader>
           <CardContent><BusinessSettingsForm business={ctx.business} /></CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Réservations & rappels</CardTitle>
-            <CardDescription>Fuseau horaire, délais et messages.</CardDescription>
+            <CardTitle>Commandes & messages</CardTitle>
+            <CardDescription>Messages clients, avis Google et galerie.</CardDescription>
           </CardHeader>
           <CardContent>
             <BookingSettingsForm settings={settings ? {
@@ -141,32 +94,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Rappels SMS
-            {settings?.smsRemindersEnabled
-              ? <Badge variant="success">Activés</Badge>
-              : <Badge variant="muted">Désactivés</Badge>}
-          </CardTitle>
-          <CardDescription>
-            SMS de rappel automatique 24h avant chaque rendez-vous (en plus de l&apos;email).
-            <strong> {settings?.smsQuotaMonthly ?? 150} SMS/mois inclus</strong>, puis 1&nbsp;€ par tranche de 10 SMS.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-4">
-          <form action={toggleSmsReminders}>
-            <Button type="submit" variant={settings?.smsRemindersEnabled ? "outline" : "default"}>
-              {settings?.smsRemindersEnabled ? "Désactiver les SMS" : "Activer les rappels SMS"}
-            </Button>
-          </form>
-          <SmsUsage businessId={ctx.business.id} quota={settings?.smsQuotaMonthly ?? 150} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle>Profil de l&apos;atelier</CardTitle>
           <CardDescription>
-            Logo, photo de couverture, description et galerie — affichés sur ta page de réservation publique.
+            Logo, photo de couverture, description et galerie — affichés sur ta boutique publique.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -187,7 +117,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <CardHeader>
           <CardTitle>Codes promo</CardTitle>
           <CardDescription>
-            Tes clients saisissent le code sur ta page de réservation — la remise s&apos;applique au total.
+            Tes clients saisissent le code dans ta boutique — la remise s&apos;applique au total.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -35,7 +35,7 @@ export function PortalRequestForm({ slug }: { slug: string }) {
               <Label htmlFor="email">Ton email</Label>
               <Input id="email" type="email" required value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="celui utilisé pour ta réservation" />
+                placeholder="celui utilisé pour ta commande" />
             </div>
             {state === "error" && <p className="text-sm text-destructive">{message}</p>}
             <Button type="submit" className="w-full" disabled={state === "loading"}>
@@ -44,7 +44,7 @@ export function PortalRequestForm({ slug }: { slug: string }) {
           </form>
         )}
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          <Link href={`/b/${slug}`} className="underline">← Retour à la réservation</Link>
+          <Link href={`/b/${slug}`} className="underline">← Retour à la boutique</Link>
         </p>
       </CardContent>
     </Card>

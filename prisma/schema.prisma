@@ -25,6 +25,12 @@ enum ServiceCategory {
   ceramic
   restoration
   other
+  // boutique SHW 3DLAB (Service = produit)
+  nfc
+  keychain
+  bookmark
+  token_clip
+  custom
 }
 
 enum DepositType {
@@ -250,6 +256,7 @@ model Service {
   isActive         Boolean  @default(true) @map("is_active")
   // send an automatic "time to rebook" email N days after completion
   rebookAfterDays  Int?     @map("rebook_after_days")
+  imageUrl         String?  @map("image_url")
   createdAt        DateTime @default(now()) @map("created_at")
 
   bookings Booking[]
@@ -327,6 +334,14 @@ model Booking {
   promotionId         String?  @map("promotion_id")
   promotion           Promotion? @relation(fields: [promotionId], references: [id])
   discountCents       Int      @default(0) @map("discount_cents")
+  // boutique: Booking = commande
+  quantity            Int      @default(1)
+  personalization     String?
+  deliveryMethod      String   @default("pickup") @map("delivery_method") // pickup | ship
+  shippingAddress     String?  @map("shipping_address")
+  trackingNumber      String?  @map("tracking_number")
+  // configurateur NFC : réglages au format du moteur SHW 3DLAB
+  configJson          Json?    @map("config_json")
   createdAt           DateTime @default(now()) @map("created_at")
 
   statusHistory BookingStatusHistory[]
@@ -626,4 +641,23 @@ model MmtradeConfigEvent {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("mmtrade_config_events")
+}
+
+/// File de rendu « photo boutique » du moteur SHW 3DLAB (le worker de l'atelier traite les demandes).
+model NfcRender {
+  id               String    @id @default(uuid())
+  hash             String    @unique
+  params           Json
+  status           String    @default("pending") // pending | working | done | failed
+  photoTroisQuarts Bytes?    @map("photo_trois_quarts")
+  photoFace        Bytes?    @map("photo_face")
+  photoDessus      Bytes?    @map("photo_dessus")
+  error            String?
+  attempts         Int       @default(0)
+  claimedAt        DateTime? @map("claimed_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("nfc_renders")
 }

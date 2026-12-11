@@ -7,10 +7,10 @@ import { db } from "@/lib/db";
 import { stripe, appUrl } from "@/lib/stripe";
 import { z } from "zod";
 import { sendEmail } from "@/lib/mailer";
-import { bookingCancelledEmail, bookingConfirmationEmail } from "@/lib/emails";
+import { bookingCancelledEmail, orderStatusEmail } from "@/lib/emails";
 import {
-  serviceSchema, customerSchema, vehicleSchema, availabilityRuleSchema,
-  blockedSlotSchema, settingsSchema, businessSchema, bookingStatusSchema, addonSchema,
+  serviceSchema, customerSchema,
+  settingsSchema, businessSchema, bookingStatusSchema, addonSchema,
   promotionSchema,
 } from "@/lib/validators";
 
@@ -32,8 +32,9 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
   const data = {
     name: parsed.data.name, description: parsed.data.description || null,
     category: parsed.data.category,
+    imageUrl: parsed.data.image_url || null,
     priceCents: Math.round(parsed.data.price_euros * 100),
-    durationMinutes: parsed.data.duration_minutes, depositRequired: parsed.data.deposit_required,
+    durationMinutes: Math.max(1, parsed.data.lead_days) * 1440, depositRequired: parsed.data.deposit_required,
     depositType: parsed.data.deposit_type,
     // fixed deposits are entered in euros; percent stays a percentage
     depositValue: parsed.data.deposit_type === "fixed"
@@ -49,7 +50,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     await db.service.create({ data: { ...data, businessId: ctx.business.id } });
   }
   revalidatePath("/dashboard/services");
-  return { success: "Service enregistré." };
+  return { success: "Produit enregistré." };
 }
 
 export async function deleteService(formData: FormData) {
@@ -58,6 +59,34 @@ export async function deleteService(formData: FormData) {
     where: { id: String(formData.get("id")), businessId: ctx.business.id },
     data: { isActive: false },
   });
+  revalidatePath("/dashboard/services");
+}
+
+/* ─────────── PACK NFC (produits configurables SHW 3DLAB) ─────────── */
+
+export async function createNfcStarterPack(): Promise<void> {
+  const ctx = await requireBusiness();
+  const existing = await db.service.count({
+    where: { businessId: ctx.business.id, category: { in: ["nfc", "keychain"] } },
+  });
+  if (existing === 0) {
+    const day = 1440;
+    const nfc = await db.service.create({ data: {
+      businessId: ctx.business.id, name: "Carte de visite NFC personnalisée", category: "nfc",
+      description: "Carte imprimée en 3D avec puce NFC noyée : un contact du téléphone ouvre ton lien. Tu la configures et la visualises en direct.",
+      priceCents: 2900, durationMinutes: 3 * day, depositType: "fixed", depositValue: 0, rebookAfterDays: 90,
+    } });
+    const key = await db.service.create({ data: {
+      businessId: ctx.business.id, name: "Porte-clé NFC personnalisé", category: "keychain",
+      description: "Porte-clé 3D avec puce NFC (10 formes au choix) : ton lien, ton nom, ton logo, en un geste.",
+      priceCents: 1900, durationMinutes: 3 * day, depositType: "fixed", depositValue: 0, rebookAfterDays: 90,
+    } });
+    await db.serviceAddon.createMany({ data: [
+      { businessId: ctx.business.id, serviceId: nfc.id, name: "Puce anti-métal Ø12", priceCents: 300 },
+      { businessId: ctx.business.id, serviceId: nfc.id, name: "Finition 2 couleurs (AMS)", priceCents: 500 },
+      { businessId: ctx.business.id, serviceId: key.id, name: "Finition 2 couleurs (AMS)", priceCents: 300 },
+    ] });
+  }
   revalidatePath("/dashboard/services");
 }
 
@@ -82,36 +111,6 @@ export async function upsertCustomer(_prev: ActionState, formData: FormData): Pr
   }
   revalidatePath("/dashboard/customers");
   return { success: "Client enregistré." };
-}
-
-/* ─────────── VEHICLES ─────────── */
-
-export async function upsertVehicle(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await requireBusiness();
-  const parsed = vehicleSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-
-  const customer = await db.customer.findFirst({
-    where: { id: parsed.data.customer_id, businessId: ctx.business.id },
-  });
-  if (!customer) return { error: "Client introuvable." };
-
-  const id = formData.get("id") ? String(formData.get("id")) : null;
-  const data = {
-    customerId: parsed.data.customer_id,
-    make: parsed.data.make, model: parsed.data.model,
-    trim: parsed.data.trim || null,
-    year: parsed.data.year || null, plate: parsed.data.plate || null,
-    sizeCategory: parsed.data.size_category ?? "other",
-    notes: parsed.data.notes || null,
-  };
-  if (id) {
-    await db.vehicle.updateMany({ where: { id, businessId: ctx.business.id }, data });
-  } else {
-    await db.vehicle.create({ data: { ...data, businessId: ctx.business.id } });
-  }
-  revalidatePath("/dashboard/customers");
-  return { success: "Véhicule enregistré." };
 }
 
 /* ─────────── BOOKINGS ─────────── */
@@ -162,38 +161,47 @@ export async function updateBookingStatus(formData: FormData) {
       businessId: ctx.business.id, bookingId: booking.id,
     });
   }
+  if ((status === "confirmed" || status === "completed") && booking.customer.email) {
+    const email = orderStatusEmail({
+      businessName: ctx.business.name, customerName: booking.customer.fullName,
+      serviceName: booking.service.name, status,
+      trackUrl: appUrl(`/cancel/${booking.publicCancelToken}`),
+      tracking: booking.trackingNumber, delivery: booking.deliveryMethod,
+    });
+    await sendEmail({
+      type: "booking_confirmation", to: booking.customer.email, ...email,
+      businessId: ctx.business.id, bookingId: booking.id,
+    });
+  }
   revalidatePath("/dashboard/bookings");
   revalidatePath(`/dashboard/bookings/${id}`);
 }
 
-/* ─────────── MANUAL BOOKING + RESCHEDULE ─────────── */
+/* ─────────── MANUAL ORDER + TRACKING ─────────── */
 
-const manualBookingSchema = z.object({
+const manualOrderSchema = z.object({
   service_id: z.string().uuid(),
+  quantity: z.coerce.number().int().min(1).max(500),
   customer_id: z.string().uuid().optional().or(z.literal("")),
   customer_name: z.string().max(100).optional().or(z.literal("")),
   customer_email: z.string().email().optional().or(z.literal("")),
   customer_phone: z.string().max(30).optional().or(z.literal("")),
-  starts_at: z.string().min(1, "Choisis une date"),
+  personalization: z.string().max(500).optional().or(z.literal("")),
   notes: z.string().max(1000).optional().or(z.literal("")),
 });
 
+/** Commande saisie à la main (téléphone, Instagram, salon…) : directement en fabrication. */
 export async function createManualBooking(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireBusiness();
-  const parsed = manualBookingSchema.safeParse(Object.fromEntries(formData));
+  const parsed = manualOrderSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
 
   const service = await db.service.findFirst({
     where: { id: d.service_id, businessId: ctx.business.id },
   });
-  if (!service) return { error: "Service introuvable." };
+  if (!service) return { error: "Produit introuvable." };
 
-  const starts = new Date(d.starts_at);
-  if (isNaN(starts.getTime())) return { error: "Date invalide." };
-  const ends = new Date(starts.getTime() + service.durationMinutes * 60_000);
-
-  // resolve customer: existing (scoped) or create from the free fields
   let customerId: string;
   if (d.customer_id) {
     const existing = await db.customer.findFirst({
@@ -215,140 +223,38 @@ export async function createManualBooking(_prev: ActionState, formData: FormData
     })).id;
   }
 
-  try {
-    const booking = await db.$transaction(async (tx) => {
-      const clash = await tx.booking.count({
-        where: {
-          businessId: ctx.business.id, status: { in: ["pending", "confirmed"] },
-          startsAt: { lt: ends }, endsAt: { gt: starts },
-        },
-      });
-      if (clash > 0) throw new Error("SLOT_TAKEN");
-      const created = await tx.booking.create({
-        data: {
-          businessId: ctx.business.id, serviceId: service.id, customerId,
-          status: "confirmed", startsAt: starts, endsAt: ends,
-          totalPriceCents: service.priceCents, notes: d.notes || null,
-        },
-      });
-      await tx.bookingStatusHistory.create({
-        data: {
-          businessId: ctx.business.id, bookingId: created.id,
-          oldStatus: null, newStatus: "confirmed", changedByProfileId: ctx.user.id,
-        },
-      });
-      return created;
-    }, { isolationLevel: "Serializable" });
-    revalidatePath("/dashboard/bookings");
-    redirect(`/dashboard/bookings/${booking.id}`);
-  } catch (e) {
-    if (e instanceof Error && e.message === "SLOT_TAKEN") {
-      return { error: "Ce créneau chevauche une réservation existante." };
-    }
-    throw e; // redirect() throws — let it through
-  }
-}
-
-export async function rescheduleBooking(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await requireBusiness();
-  const id = String(formData.get("id"));
-  const startsRaw = String(formData.get("starts_at") ?? "");
-  const starts = new Date(startsRaw);
-  if (isNaN(starts.getTime())) return { error: "Date invalide." };
-
-  const booking = await db.booking.findFirst({
-    where: { id, businessId: ctx.business.id },
-    include: { service: true, customer: true },
-  });
-  if (!booking) return { error: "Réservation introuvable." };
-  if (!["pending", "confirmed"].includes(booking.status)) {
-    return { error: "Impossible de déplacer une réservation terminée ou annulée." };
-  }
-
-  const ends = new Date(starts.getTime() + booking.service.durationMinutes * 60_000);
-  const clash = await db.booking.count({
-    where: {
-      businessId: ctx.business.id, id: { not: id },
-      status: { in: ["pending", "confirmed"] },
-      startsAt: { lt: ends }, endsAt: { gt: starts },
-    },
-  });
-  if (clash > 0) return { error: "Ce créneau chevauche une autre réservation." };
-
-  await db.booking.update({ where: { id }, data: { startsAt: starts, endsAt: ends } });
-
-  // tell the customer about the new date
-  if (booking.customer.email) {
-    const settings = await db.businessSettings.findUnique({ where: { businessId: ctx.business.id } });
-    const email = bookingConfirmationEmail({
-      businessName: ctx.business.name, customerName: booking.customer.fullName,
-      serviceName: booking.service.name, startsAt: starts.toISOString(),
-      timezone: settings?.timezone ?? "Europe/Paris",
-      totalCents: booking.totalPriceCents, depositCents: booking.depositAmountCents,
-      cancelUrl: appUrl(`/cancel/${booking.publicCancelToken}`),
+  const now = new Date();
+  const booking = await db.$transaction(async (tx) => {
+    const created = await tx.booking.create({
+      data: {
+        businessId: ctx.business.id, serviceId: service.id, customerId,
+        status: "confirmed", startsAt: now,
+        endsAt: new Date(now.getTime() + service.durationMinutes * 60_000),
+        quantity: d.quantity, personalization: d.personalization || null,
+        totalPriceCents: service.priceCents * d.quantity, notes: d.notes || null,
+      },
     });
-    await sendEmail({
-      type: "booking_confirmation", to: booking.customer.email,
-      subject: `Rendez-vous déplacé — ${ctx.business.name}`, html: email.html,
-      businessId: ctx.business.id, bookingId: booking.id,
+    await tx.bookingStatusHistory.create({
+      data: {
+        businessId: ctx.business.id, bookingId: created.id,
+        oldStatus: null, newStatus: "confirmed", changedByProfileId: ctx.user.id,
+      },
     });
-  }
-
-  revalidatePath(`/dashboard/bookings/${id}`);
+    return created;
+  });
   revalidatePath("/dashboard/bookings");
-  return { success: "Réservation déplacée, client prévenu par email." };
+  redirect(`/dashboard/bookings/${booking.id}`);
 }
 
-/* ─────────── AVAILABILITY ─────────── */
-
-export async function addAvailabilityRule(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function updateOrderTracking(formData: FormData) {
   const ctx = await requireBusiness();
-  const parsed = availabilityRuleSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: "Horaire invalide." };
-  if (parsed.data.start_time >= parsed.data.end_time) return { error: "L'heure de fin doit être après le début." };
-
-  await db.availabilityRule.create({
-    data: {
-      businessId: ctx.business.id, weekday: parsed.data.weekday,
-      startTime: parsed.data.start_time, endTime: parsed.data.end_time,
-    },
+  const tracking = String(formData.get("tracking_number") ?? "").trim().slice(0, 120);
+  const id = String(formData.get("id"));
+  await db.booking.updateMany({
+    where: { id, businessId: ctx.business.id },
+    data: { trackingNumber: tracking || null },
   });
-  revalidatePath("/dashboard/availability");
-  return { success: "Créneau ajouté." };
-}
-
-export async function deleteAvailabilityRule(formData: FormData) {
-  const ctx = await requireBusiness();
-  await db.availabilityRule.deleteMany({
-    where: { id: String(formData.get("id")), businessId: ctx.business.id },
-  });
-  revalidatePath("/dashboard/availability");
-}
-
-export async function addBlockedSlot(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await requireBusiness();
-  const parsed = blockedSlotSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: "Dates invalides." };
-  const starts = new Date(parsed.data.starts_at);
-  const ends = new Date(parsed.data.ends_at);
-  if (!(starts < ends)) return { error: "La fin doit être après le début." };
-
-  await db.blockedSlot.create({
-    data: {
-      businessId: ctx.business.id, startsAt: starts, endsAt: ends,
-      reason: parsed.data.reason || null,
-    },
-  });
-  revalidatePath("/dashboard/availability");
-  return { success: "Période bloquée." };
-}
-
-export async function deleteBlockedSlot(formData: FormData) {
-  const ctx = await requireBusiness();
-  await db.blockedSlot.deleteMany({
-    where: { id: String(formData.get("id")), businessId: ctx.business.id },
-  });
-  revalidatePath("/dashboard/availability");
+  revalidatePath(`/dashboard/bookings/${id}`);
 }
 
 /* ─────────── SETTINGS ─────────── */
@@ -466,10 +372,10 @@ export async function uploadBookingPhoto(_prev: ActionState, formData: FormData)
     where: { id: bookingId, businessId: ctx.business.id },
     select: { id: true, customerId: true, vehicleId: true },
   });
-  if (!booking) return { error: "Réservation introuvable." };
+  if (!booking) return { error: "Commande introuvable." };
 
   const count = await db.bookingPhoto.count({ where: { bookingId, businessId: ctx.business.id } });
-  if (count >= 12) return { error: "Maximum 12 photos par réservation." };
+  if (count >= 12) return { error: "Maximum 12 photos par commande." };
 
   const bytes = Buffer.from(await file.arrayBuffer());
   await db.bookingPhoto.create({
@@ -753,7 +659,7 @@ export async function refundDeposit(_prev: ActionState, formData: FormData): Pro
 
   await db.payment.update({ where: { id: payment.id }, data: { status: "refunded" } });
   revalidatePath(`/dashboard/bookings/${bookingId}`);
-  return { success: "Acompte remboursé. Le client le verra sous 5 à 10 jours sur son relevé." };
+  return { success: "Paiement remboursé. Le client le verra sous 5 à 10 jours sur son relevé." };
 }
 
 /* ─────────── SUBSCRIPTION (platform billing, 29€/mois) ─────────── */

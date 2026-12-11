@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { computeSlots, zonedToUtc } from "@/lib/slots";
 import { computeDeposit, slugify } from "@/lib/utils";
-import { serviceSchema, promotionSchema, publicBookingSchema } from "@/lib/validators";
+import { serviceSchema, promotionSchema, publicOrderSchema } from "@/lib/validators";
+import { MODELES, applyModele, defaultConfig, legibilite, summarize, toEngineSettings, nfcConfigSchema } from "@/lib/nfc-catalog";
 
 // normalizePhone lives in sms.ts which imports the Prisma client (heavy in
 // unit tests) — re-tested here through a local copy of the same contract.
@@ -26,72 +26,6 @@ describe("slugify", () => {
   });
 });
 
-describe("zonedToUtc", () => {
-  it("converts Paris winter time (UTC+1)", () => {
-    expect(zonedToUtc("2026-01-15", "10:00", "Europe/Paris").toISOString()).toBe("2026-01-15T09:00:00.000Z");
-  });
-  it("converts Paris summer time (UTC+2, DST)", () => {
-    expect(zonedToUtc("2026-07-15", "10:00", "Europe/Paris").toISOString()).toBe("2026-07-15T08:00:00.000Z");
-  });
-});
-
-describe("computeSlots", () => {
-  const base = {
-    timezone: "Europe/Paris",
-    durationMinutes: 60,
-    bufferMinutes: 0,
-    noticeHours: 0,
-    rules: [{ weekday: 3, start_time: "09:00", end_time: "12:00" }], // Wednesday
-    busy: [],
-  };
-  // far future Wednesday so noticeHours never interferes
-  const wednesday = "2030-01-02";
-
-  it("generates slots inside opening hours", () => {
-    const slots = computeSlots({ ...base, date: wednesday });
-    // 09:00..11:00 start times with 60min duration, 30min step → 5 slots
-    expect(slots.length).toBe(5);
-    expect(slots[0].toISOString()).toBe(zonedToUtc(wednesday, "09:00", "Europe/Paris").toISOString());
-  });
-
-  it("returns nothing on a closed day", () => {
-    expect(computeSlots({ ...base, date: "2030-01-03" })).toEqual([]); // Thursday
-  });
-
-  it("excludes slots overlapping busy intervals", () => {
-    const busyStart = zonedToUtc(wednesday, "10:00", "Europe/Paris");
-    const busyEnd = zonedToUtc(wednesday, "11:00", "Europe/Paris");
-    const slots = computeSlots({ ...base, date: wednesday, busy: [{ start: busyStart, end: busyEnd }] });
-    const times = slots.map((s) => s.toISOString());
-    expect(times).not.toContain(zonedToUtc(wednesday, "10:00", "Europe/Paris").toISOString());
-    expect(times).not.toContain(zonedToUtc(wednesday, "10:30", "Europe/Paris").toISOString());
-    expect(times).toContain(zonedToUtc(wednesday, "09:00", "Europe/Paris").toISOString());
-    expect(times).toContain(zonedToUtc(wednesday, "11:00", "Europe/Paris").toISOString());
-  });
-
-  it("respects the buffer between bookings", () => {
-    const busyStart = zonedToUtc(wednesday, "10:00", "Europe/Paris");
-    const busyEnd = zonedToUtc(wednesday, "11:00", "Europe/Paris");
-    const slots = computeSlots({
-      ...base, date: wednesday, bufferMinutes: 30,
-      busy: [{ start: busyStart, end: busyEnd }],
-    });
-    // 09:00 + 60min + 30min buffer = ends 10:30 → overlaps busy 10:00 → excluded
-    const times = slots.map((s) => s.toISOString());
-    expect(times).not.toContain(zonedToUtc(wednesday, "09:00", "Europe/Paris").toISOString());
-  });
-
-  it("respects the notice period", () => {
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
-    const slots = computeSlots({
-      ...base,
-      rules: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start_time: "00:00", end_time: "23:59" })),
-      date: today, noticeHours: 48,
-    });
-    expect(slots).toEqual([]); // everything today is within 48h notice
-  });
-});
-
 describe("normalizePhone", () => {
   it("converts FR numbers to E.164", () => {
     expect(normalizePhone("06 12 34 56 78")).toBe("+33612345678");
@@ -108,12 +42,12 @@ describe("validators", () => {
   it("serviceSchema converts euros and rejects >100% deposits", () => {
     const ok = serviceSchema.safeParse({
       name: "Intérieur", category: "interior", price_euros: "89",
-      duration_minutes: "120", deposit_required: true,
+      lead_days: "3", deposit_required: true,
       deposit_type: "percent", deposit_value: "30", rebook_after_days: "60", is_active: true,
     });
     expect(ok.success).toBe(true);
     const bad = serviceSchema.safeParse({
-      name: "X2", category: "other", price_euros: "10", duration_minutes: "60",
+      name: "X2", category: "other", price_euros: "10", lead_days: "3",
       deposit_required: true, deposit_type: "percent", deposit_value: "150",
       rebook_after_days: "0", is_active: true,
     });
@@ -129,11 +63,51 @@ describe("validators", () => {
     }).success).toBe(false);
   });
 
-  it("publicBookingSchema rejects forged payloads", () => {
-    expect(publicBookingSchema.safeParse({
-      service_id: "not-a-uuid", starts_at: "2030-01-01T10:00:00Z",
+  it("publicOrderSchema rejects forged payloads and requires an address for shipping", () => {
+    expect(publicOrderSchema.safeParse({
+      service_id: "not-a-uuid", quantity: 1, delivery_method: "pickup",
       customer_name: "K", customer_email: "bad",
-      vehicle_make: "", vehicle_model: "",
     }).success).toBe(false);
+    const base = {
+      service_id: "3f1f6c1e-8a53-4c9e-9a38-5a1c6d4e2b10", quantity: "2",
+      customer_name: "Karim", customer_email: "k@example.com",
+    };
+    expect(publicOrderSchema.safeParse({ ...base, delivery_method: "pickup" }).success).toBe(true);
+    expect(publicOrderSchema.safeParse({ ...base, delivery_method: "ship" }).success).toBe(false);
+    expect(publicOrderSchema.safeParse({
+      ...base, delivery_method: "ship", shipping_address: "12 rue de la Paix, 06000 Nice",
+    }).success).toBe(true);
+    expect(publicOrderSchema.safeParse({ ...base, quantity: "0", delivery_method: "pickup" }).success).toBe(false);
+  });
+});
+
+describe("configurateur NFC (catalogue calqué sur le moteur 3DLAB)", () => {
+  it("chaque modèle donne une config valide et lisible par défaut, carte comme porte-clé", () => {
+    for (const k of Object.keys(MODELES)) {
+      for (const objet of ["carte", "porte_cle"] as const) {
+        const cfg = defaultConfig(objet, k);
+        expect(nfcConfigSchema.safeParse(cfg).success, `${objet}/${k}`).toBe(true);
+        expect(legibilite(cfg), `${objet}/${k}`).toEqual([]);
+      }
+    }
+  });
+  it("refuse un nom trop long (capitales sous le minimum du moteur)", () => {
+    const cfg = { ...defaultConfig("porte_cle", "mecanique"), nom: "Garage Lefèvre Mécanique Automobile Nice" };
+    expect(legibilite(cfg).length).toBeGreaterThan(0);
+  });
+  it("applyModele garde l'identité et change le design", () => {
+    const base = { ...defaultConfig("carte", "avocat"), nom: "Moi" };
+    const c = applyModele(base, "btp");
+    expect(c.nom).toBe("Moi");
+    expect(c.modele).toBe("btp");
+    expect(c.picto).toBe(MODELES.btp.picto);
+  });
+  it("les réglages exportés utilisent les clés du moteur", () => {
+    const e = toEngineSettings({ ...defaultConfig("porte_cle", "coiffure"), police: "script", inverse: true });
+    expect(e.objet).toBe("porte_cle");
+    expect(e.police).toBe("lobster");
+    expect(e.nfc_taille).toBe(25);
+    expect((e.couleurs_filament as { fond: { nom: string } }).fond.nom).toBe("Or soie"); // inversé : l'accent devient le fond
+    expect(summarize(defaultConfig("carte", "avocat"))).toContain("Avocat");
   });
 });

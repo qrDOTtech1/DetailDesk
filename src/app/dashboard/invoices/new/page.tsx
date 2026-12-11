@@ -29,7 +29,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         <CardHeader>
           <CardTitle>Nouvelle facture</CardTitle>
           <CardDescription>
-            Choisis une réservation terminée pour pré-remplir les lignes, ou ajoute des lignes libres.
+            Choisis une commande terminée pour pré-remplir les lignes, ou ajoute des lignes libres.
             La facture est créée en brouillon — tu l&apos;émets (numéro officiel) quand elle est prête.
           </CardDescription>
         </CardHeader>

@@ -14,11 +14,11 @@ export function ManualBookingForm({ services, customers }: {
   return (
     <form action={formAction} className="space-y-4">
       <div className="space-y-1.5">
-        <Label>Service</Label>
+        <Label>Produit</Label>
         <Select name="service_id" required>
           {services.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} — {formatCents(s.price_cents)} ({s.duration} min)
+              {s.name} — {formatCents(s.price_cents)}
             </option>
           ))}
         </Select>
@@ -58,18 +58,24 @@ export function ManualBookingForm({ services, customers }: {
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <Label>Date et heure</Label>
-        <Input name="starts_at" type="datetime-local" required />
+      <div className="grid grid-cols-[100px_1fr] gap-3">
+        <div className="space-y-1.5">
+          <Label>Quantité</Label>
+          <Input name="quantity" type="number" min={1} max={500} defaultValue={1} required />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Personnalisation (texte, couleur…)</Label>
+          <Input name="personalization" placeholder="Garage Martin — bleu" />
+        </div>
       </div>
       <div className="space-y-1.5">
         <Label>Notes (optionnel)</Label>
-        <Textarea name="notes" placeholder="Demande reçue par WhatsApp…" />
+        <Textarea name="notes" placeholder="Commande reçue par WhatsApp, salon…" />
       </div>
 
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "…" : "Créer la réservation"}
+        {pending ? "…" : "Créer la commande"}
       </Button>
     </form>
   );

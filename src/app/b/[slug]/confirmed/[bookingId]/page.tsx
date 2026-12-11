@@ -34,32 +34,33 @@ export default async function ConfirmedPage({ params, searchParams }: {
             {paymentCancelled ? "⏳" : "✅"}
           </div>
           <CardTitle>
-            {paymentCancelled ? "Réservation enregistrée — acompte en attente" : "Réservation confirmée !"}
+            {paymentCancelled ? "Commande enregistrée — paiement en attente" : "Commande reçue !"}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="rounded-md border p-4 text-left">
-            <p><span className="text-muted-foreground">Business :</span> <strong>{business.name}</strong></p>
-            <p><span className="text-muted-foreground">Service :</span> {booking.service.name}</p>
-            <p><span className="text-muted-foreground">Date :</span> {formatDateTime(booking.startsAt.toISOString(), tz)}</p>
-            <p><span className="text-muted-foreground">Prix :</span> {formatCents(booking.totalPriceCents)}</p>
+            <p><span className="text-muted-foreground">Atelier :</span> <strong>{business.name}</strong></p>
+            <p><span className="text-muted-foreground">Produit :</span> {booking.quantity > 1 ? `${booking.quantity} × ` : ""}{booking.service.name}</p>
+            {booking.personalization && <p><span className="text-muted-foreground">Personnalisation :</span> {booking.personalization}</p>}
+            <p><span className="text-muted-foreground">Prête vers le :</span> {formatDateTime(booking.endsAt.toISOString(), tz)}</p>
+            <p><span className="text-muted-foreground">Total :</span> {formatCents(booking.totalPriceCents)}</p>
             {booking.depositAmountCents > 0 && (
               <p>
-                <span className="text-muted-foreground">Acompte :</span> {formatCents(booking.depositAmountCents)}{" "}
+                <span className="text-muted-foreground">Paiement :</span> {formatCents(booking.depositAmountCents)}{" "}
                 <Badge variant={booking.depositPaid ? "success" : "warning"}>
-                  {booking.depositPaid ? "payé" : "en attente"}
+                  {booking.depositPaid ? "reçu" : "en attente"}
                 </Badge>
               </p>
             )}
           </div>
           {paymentCancelled && (
             <p className="text-muted-foreground">
-              Le paiement de l&apos;acompte a été interrompu. Le pro pourra te recontacter pour finaliser.
+              Le paiement a été interrompu. L&apos;atelier pourra te recontacter pour finaliser ta commande.
             </p>
           )}
           {settings?.confirmationMessage && <p className="text-muted-foreground">{settings.confirmationMessage}</p>}
-          <p className="text-muted-foreground">Un email de confirmation t&apos;a été envoyé.</p>
-          <Link href={`/b/${slug}`} className="text-sm underline">← Retour à la page de réservation</Link>
+          <p className="text-muted-foreground">Un email de confirmation t&apos;a été envoyé, avec un lien pour suivre ta commande.</p>
+          <Link href={`/b/${slug}`} className="text-sm underline">← Retour à la boutique</Link>
         </CardContent>
       </Card>
     </main>

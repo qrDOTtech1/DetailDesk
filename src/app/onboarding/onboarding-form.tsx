@@ -12,19 +12,19 @@ export function OnboardingForm({ defaultEmail }: { defaultEmail: string }) {
     <Card className="w-full max-w-lg">
       <CardHeader>
         <CardTitle className="text-xl">Crée ton business</CardTitle>
-        <CardDescription>C&apos;est la base de ton lien de réservation public.</CardDescription>
+        <CardDescription>C&apos;est la base de ta boutique publique.</CardDescription>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="name">Nom du business</Label>
-            <Input id="name" name="name" required placeholder="Shine Detailing"
+            <Input id="name" name="name" required placeholder="SHW 3DLAB — Atelier Steven"
               onChange={(e) => setSlug(slugify(e.target.value))} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="slug">Slug public</Label>
             <Input id="slug" name="slug" required value={slug}
-              onChange={(e) => setSlug(slugify(e.target.value))} placeholder="shine-detailing" />
+              onChange={(e) => setSlug(slugify(e.target.value))} placeholder="shw-atelier-steven" />
             <p className="text-xs text-muted-foreground">Ton lien : /b/{slug || "ton-slug"}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -39,16 +39,9 @@ export function OnboardingForm({ defaultEmail }: { defaultEmail: string }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="address">Adresse</Label>
-            <Input id="address" name="address" placeholder="12 rue du Detailing, Paris" />
+            <Input id="address" name="address" placeholder="12 rue de l'Atelier, Nice" />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="business_type">Type</Label>
-            <Select id="business_type" name="business_type" defaultValue="studio">
-              <option value="studio">Studio / centre fixe</option>
-              <option value="mobile">Mobile (déplacement)</option>
-              <option value="both">Les deux</option>
-            </Select>
-          </div>
+          <input type="hidden" name="business_type" value="studio" />
           <div className="space-y-1.5">
             <Label htmlFor="logo_url">Logo (URL, optionnel)</Label>
             <Input id="logo_url" name="logo_url" placeholder="https://…" required={false} />
@@ -56,7 +49,7 @@ export function OnboardingForm({ defaultEmail }: { defaultEmail: string }) {
           <div className="space-y-1.5">
             <Label htmlFor="cancellation_policy">Politique d&apos;annulation (courte)</Label>
             <Textarea id="cancellation_policy" name="cancellation_policy"
-              placeholder="Annulation gratuite jusqu'à 24h avant le rendez-vous." />
+              placeholder="Annulation possible tant que la fabrication n'a pas commencé." />
           </div>
           {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
           <Button type="submit" className="w-full" disabled={pending}>

@@ -6,7 +6,7 @@ export default function SignupPage() {
   return (
     <AuthForm
       title="Créer mon compte"
-      description="Gratuit. Ton lien de réservation en 5 minutes."
+      description="Ouvre ton atelier dans la boutique SHW 3DLAB en 5 minutes."
       action={signUp}
       fields={[
         { name: "full_name", label: "Nom complet" },

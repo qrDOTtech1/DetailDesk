@@ -7,7 +7,7 @@ export function CancelForm({ token }: { token: string }) {
   const [state, setState] = React.useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = React.useState("");
 
-  if (state === "done") return <p className="font-medium text-emerald-600">Réservation annulée. ✅</p>;
+  if (state === "done") return <p className="font-medium text-emerald-600">Commande annulée. ✅</p>;
 
   return (
     <div className="space-y-2">

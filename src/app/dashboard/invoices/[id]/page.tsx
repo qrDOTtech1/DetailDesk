@@ -67,7 +67,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           {invoice.customer.phone && <p className="text-muted-foreground">{invoice.customer.phone}</p>}
           {invoice.booking && (
             <Link href={`/dashboard/bookings/${invoice.booking.id}`} className="mt-2 inline-block text-xs underline">
-              Voir la réservation liée
+              Voir la commande liée
             </Link>
           )}
         </CardContent>

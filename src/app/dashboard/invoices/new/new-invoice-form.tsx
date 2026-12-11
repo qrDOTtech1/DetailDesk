@@ -30,7 +30,7 @@ export function NewInvoiceForm({ customers, bookings, preselect }: {
       </div>
 
       <div className="space-y-1.5">
-        <Label>Réservation (optionnel — pré-remplit les lignes)</Label>
+        <Label>Commande (optionnel — pré-remplit les lignes)</Label>
         <Select value={bookingId} name="booking_id" onChange={(e) => setBookingId(e.target.value)}>
           <option value="">— Lignes libres —</option>
           {customerBookings.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}

@@ -19,13 +19,13 @@ export default async function NewBookingPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
-      <Link href="/dashboard/bookings" className="text-sm text-muted-foreground hover:underline">← Réservations</Link>
+      <Link href="/dashboard/bookings" className="text-sm text-muted-foreground hover:underline">← Commandes</Link>
       <Card>
         <CardHeader>
-          <CardTitle>Nouvelle réservation manuelle</CardTitle>
+          <CardTitle>Nouvelle commande manuelle</CardTitle>
           <CardDescription>
-            Pour les demandes reçues par téléphone, Instagram ou WhatsApp. La réservation est
-            confirmée directement, sans acompte en ligne.
+            Pour les commandes reçues par téléphone, Instagram, WhatsApp ou en salon. Elle passe
+            directement en fabrication, sans paiement en ligne.
           </CardDescription>
         </CardHeader>
         <CardContent>

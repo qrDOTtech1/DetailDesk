@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { BookingWizard } from "./booking-wizard";
+import { OrderWizard } from "./order-wizard";
+import { BRAND_TAGLINE } from "@/components/logo";
 
-export default async function PublicBookingPage({ params, searchParams }: {
+export default async function PublicShopPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ name?: string; email?: string; phone?: string; make?: string; model?: string }>;
+  searchParams: Promise<{ name?: string; email?: string; phone?: string; p?: string }>;
 }) {
   const { slug } = await params;
   const prefill = await searchParams;
@@ -33,11 +34,11 @@ export default async function PublicBookingPage({ params, searchParams }: {
   if (business.settings?.showPublicGallery) {
     const candidates = await db.bookingPhoto.findMany({
       where: { businessId: business.id, isShareable: true, isPublicVisible: true },
-      include: { booking: { select: { customerId: true } }, vehicle: { select: { customerId: true } } },
+      include: { booking: { select: { customerId: true } } },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 60,
     });
     const ownerIds = [...new Set(candidates
-      .map((p) => p.customerId ?? p.booking?.customerId ?? p.vehicle?.customerId)
+      .map((p) => p.customerId ?? p.booking?.customerId)
       .filter((x): x is string => Boolean(x)))];
     const consents = await db.customerConsent.findMany({
       where: { customerId: { in: ownerIds }, consentType: "public_photos", granted: true },
@@ -46,7 +47,7 @@ export default async function PublicBookingPage({ params, searchParams }: {
     const consented = new Set(consents.map((c) => c.customerId));
     galleryPhotos = candidates
       .filter((p) => {
-        const owner = p.customerId ?? p.booking?.customerId ?? p.vehicle?.customerId;
+        const owner = p.customerId ?? p.booking?.customerId;
         return owner && consented.has(owner);
       })
       .slice(0, 12)
@@ -58,7 +59,7 @@ export default async function PublicBookingPage({ params, searchParams }: {
     orderBy: { priceCents: "asc" },
     select: {
       id: true, name: true, description: true, category: true, priceCents: true,
-      durationMinutes: true, depositRequired: true, depositType: true, depositValue: true,
+      durationMinutes: true, imageUrl: true,
       addons: {
         where: { isActive: true }, orderBy: { createdAt: "asc" },
         select: { id: true, name: true, priceCents: true },
@@ -72,7 +73,7 @@ export default async function PublicBookingPage({ params, searchParams }: {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={business.coverPhotoUrl} alt="" className="h-40 w-full object-cover sm:h-56" />
       )}
-      <div className="mx-auto max-w-xl px-4 py-8">
+      <div className="mx-auto max-w-3xl px-4 py-8">
         <header className={`mb-6 text-center ${business.coverPhotoUrl ? "-mt-14" : ""}`}>
           {business.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -80,6 +81,7 @@ export default async function PublicBookingPage({ params, searchParams }: {
               className="mx-auto mb-3 h-16 w-16 rounded-full border-4 border-background object-cover shadow-sm" />
           )}
           <h1 className="text-2xl font-bold">{business.name}</h1>
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{BRAND_TAGLINE}</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {[business.address, business.phone, business.email].filter(Boolean).join(" · ")}
           </p>
@@ -100,16 +102,17 @@ export default async function PublicBookingPage({ params, searchParams }: {
           </section>
         )}
 
-        <BookingWizard
+        <OrderWizard
           slug={business.slug}
-          services={services.map((s) => ({
+          initialProductId={prefill.p}
+          products={[...services].sort((a, b) => Number(["nfc", "keychain"].includes(b.category)) - Number(["nfc", "keychain"].includes(a.category))).map((s) => ({
             id: s.id, name: s.name, description: s.description, category: s.category,
-            price_cents: s.priceCents, duration_minutes: s.durationMinutes,
-            deposit_required: s.depositRequired, deposit_type: s.depositType, deposit_value: s.depositValue,
+            price_cents: s.priceCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
+            image_url: s.imageUrl,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
           }))}
           stripeConnected={business.stripeConnected}
-          cancellationPolicy={business.cancellationPolicy}
+          policy={business.cancellationPolicy}
           prefill={prefill}
         />
 
@@ -133,7 +136,7 @@ export default async function PublicBookingPage({ params, searchParams }: {
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
           <Link href={`/b/${business.slug}/portail`} className="underline">Espace client</Link>
-          {" · "}Propulsé par DetailDesk
+          {" · "}DetailDesk — distributeur officiel produits SHW 3DLAB
           {" · "}<Link href="/legal/confidentialite" className="underline">Confidentialité</Link>
         </p>
       </div>

@@ -116,11 +116,11 @@ export function Badge({ variant = "default", className, ...props }: React.HTMLAt
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; variant: string }> = {
-    pending: { label: "En attente", variant: "warning" },
-    confirmed: { label: "Confirmée", variant: "success" },
+    pending: { label: "Reçue", variant: "warning" },
+    confirmed: { label: "En fabrication", variant: "success" },
     cancelled: { label: "Annulée", variant: "destructive" },
-    completed: { label: "Terminée", variant: "secondary" },
-    no_show: { label: "No-show", variant: "muted" },
+    completed: { label: "Prête / livrée", variant: "secondary" },
+    no_show: { label: "Retournée", variant: "muted" },
     succeeded: { label: "Payé", variant: "success" },
     failed: { label: "Échec", variant: "destructive" },
     draft: { label: "Brouillon", variant: "muted" },

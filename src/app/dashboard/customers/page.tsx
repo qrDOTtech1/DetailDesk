@@ -8,7 +8,7 @@ export default async function CustomersPage() {
   const ctx = await requireBusiness();
   const customers = await db.customer.findMany({
     where: { businessId: ctx.business.id },
-    include: { _count: { select: { vehicles: true, bookings: true } } },
+    include: { _count: { select: { bookings: true } } },
     orderBy: { createdAt: "desc" },
   });
 
@@ -17,7 +17,7 @@ export default async function CustomersPage() {
       <div className="space-y-3">
         <h1 className="text-xl font-bold">Clients</h1>
         {customers.length === 0 ? (
-          <EmptyState title="Aucun client" description="Les clients se créent aussi automatiquement via les réservations publiques." />
+          <EmptyState title="Aucun client" description="Les clients se créent aussi automatiquement via les commandes de la boutique." />
         ) : customers.map((c) => (
           <Link key={c.id} href={`/dashboard/customers/${c.id}`} className="block">
             <Card className="hover:bg-accent">
@@ -27,7 +27,7 @@ export default async function CustomersPage() {
                   <p className="text-sm text-muted-foreground">{[c.email, c.phone].filter(Boolean).join(" · ") || "—"}</p>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {c._count.vehicles} véhicule(s) · {c._count.bookings} résa(s)
+                  {c._count.bookings} commande(s)
                 </p>
               </CardContent>
             </Card>

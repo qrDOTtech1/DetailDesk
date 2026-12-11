@@ -10,8 +10,8 @@ export function RefundButton({ bookingId }: { bookingId: string }) {
     <form action={formAction} className="space-y-1">
       <input type="hidden" name="booking_id" value={bookingId} />
       <Button type="submit" variant="outline" size="sm" disabled={pending}
-        onClick={(e) => { if (!confirm("Rembourser intégralement l'acompte au client ?")) e.preventDefault(); }}>
-        {pending ? "Remboursement…" : "Rembourser l'acompte"}
+        onClick={(e) => { if (!confirm("Rembourser intégralement le paiement au client ?")) e.preventDefault(); }}>
+        {pending ? "Remboursement…" : "Rembourser la commande"}
       </Button>
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
     </form>

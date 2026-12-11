@@ -6,9 +6,9 @@ import { ThemeProvider } from "@/components/theme-provider";
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "DetailDesk — Réservation pour auto detailers",
+  title: "DetailDesk — Distributeur officiel produits SHW 3DLAB",
   description:
-    "Ton lien de réservation pro pour le detailing, avec acompte, rappels et historique client.",
+    "Boutique en ligne : cartes NFC, porte-clés, marque-pages et pièces imprimées en 3D sur mesure. Distributeur officiel produits SHW 3DLAB.",
   icons: { icon: "/brand/logo.png" },
 };
 

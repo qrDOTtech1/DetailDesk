@@ -31,7 +31,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
         <table className="w-full text-sm">
           <thead className="bg-zinc-900 text-left text-xs text-zinc-400">
             <tr><th className="p-3">Business</th><th className="p-3">Client</th><th className="p-3">Service</th>
-              <th className="p-3">Date</th><th className="p-3">Prix</th><th className="p-3">Acompte</th><th className="p-3">Statut</th></tr>
+              <th className="p-3">Date</th><th className="p-3">Prix</th><th className="p-3">Paiement</th><th className="p-3">Statut</th></tr>
           </thead>
           <tbody>
             {bookings.map((b) => (

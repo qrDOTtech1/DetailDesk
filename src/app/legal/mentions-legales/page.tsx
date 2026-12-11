@@ -22,18 +22,17 @@ export default function MentionsLegales() {
 
       <h2>Rôle de DetailDesk</h2>
       <p>
-        DetailDesk est un logiciel de réservation mis à disposition de professionnels du
-        detailing automobile (les « Professionnels »). Les prestations réservées via une page
-        publique DetailDesk sont vendues et réalisées par le Professionnel concerné, seul
-        responsable de la prestation. Les acomptes payés en ligne sont encaissés directement
+        DetailDesk est la boutique en ligne des ateliers partenaires SHW 3DLAB, distributeur officiel des produits SHW 3DLAB (les « Professionnels »). Les produits commandés via une page
+        publique DetailDesk sont vendus et réalisés par le Professionnel concerné, seul
+        responsable de la commande. Les paiements en ligne sont encaissés directement
         sur le compte Stripe du Professionnel.
       </p>
 
       <h2>Propriété intellectuelle</h2>
       <p>
         La marque DetailDesk, le logiciel et ses contenus sont la propriété de Matable.pro.
-        Les logos de marques automobiles affichés appartiennent à leurs propriétaires
-        respectifs et ne sont utilisés qu&apos;à des fins d&apos;identification des véhicules.
+        Les marques et logos tiers éventuellement affichés appartiennent à leurs propriétaires
+        respectifs.
       </p>
     </>
   );

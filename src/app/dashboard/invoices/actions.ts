@@ -51,10 +51,10 @@ export async function createInvoice(_prev: ActionState, formData: FormData): Pro
       where: { id: d.booking_id, businessId: ctx.business.id, customerId: customer.id },
       include: { service: true, bookingAddons: true },
     });
-    if (!booking) return { error: "Réservation introuvable pour ce client." };
+    if (!booking) return { error: "Commande introuvable pour ce client." };
     bookingId = booking.id;
     lines = [
-      { description: booking.service.name, quantity: 1, unitPriceCents: booking.service.priceCents, totalCents: booking.service.priceCents, sortOrder: 0 },
+      { description: booking.service.name, quantity: booking.quantity, unitPriceCents: booking.service.priceCents, totalCents: booking.service.priceCents * booking.quantity, sortOrder: 0 },
       ...booking.bookingAddons.map((a, i) => ({
         description: a.name, quantity: 1, unitPriceCents: a.priceCents, totalCents: a.priceCents, sortOrder: i + 1,
       })),

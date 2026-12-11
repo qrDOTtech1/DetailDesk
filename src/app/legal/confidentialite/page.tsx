@@ -10,23 +10,23 @@ export default function Confidentialite() {
       <p>Pour les <strong>Professionnels</strong> : email, nom, mot de passe (haché), informations du business, données de facturation (via Stripe).</p>
       <p>
         Pour les <strong>clients finaux</strong> des Professionnels : nom, email, téléphone,
-        informations du véhicule (marque, modèle, plaque éventuelle), historique de
-        réservations, et le cas échéant photos du véhicule avant/après prestation.
+        adresse de livraison le cas échéant, personnalisation demandée, historique de
+        commandes, et le cas échéant photos de leurs commandes réalisées.
         Chaque Professionnel est responsable des données de ses propres clients ;
         Matable.pro agit comme sous-traitant au sens du RGPD.
       </p>
 
       <h2>2. Finalités</h2>
       <ul className="list-disc pl-5">
-        <li>Gestion des réservations, rappels et confirmations (email/SMS)</li>
-        <li>Paiement des acomptes (Stripe) et de l&apos;abonnement</li>
+        <li>Gestion des commandes, suivi et confirmations (email)</li>
+        <li>Paiement des commandes (Stripe)</li>
         <li>Relances de rebooking et demandes d&apos;avis, pour le compte du Professionnel</li>
         <li>Espace client accessible par lien de connexion email</li>
       </ul>
 
       <h2>3. Photos et consentement</h2>
       <p>
-        Les photos de véhicules sont <strong>privées par défaut</strong>. Une photo ne peut
+        Les photos de commandes sont <strong>privées par défaut</strong>. Une photo ne peut
         apparaître dans la galerie publique d&apos;un Professionnel que si celui-ci la marque
         comme partageable <strong>et</strong> que le client a donné un consentement explicite,
         horodaté et révocable à tout moment (depuis son espace client ou sur simple demande).
